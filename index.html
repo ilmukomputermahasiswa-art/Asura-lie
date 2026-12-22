@@ -9,7 +9,7 @@
 <body>
 <canvas id="gl"></canvas>
 <div id="hud" class="hidden">
-  <div id="vignette"></div>
+  <div id="vignette"></div><div id="scope" class="hidden"></div>
   <div id="cross">+</div><div id="hitmark">✕</div>
   <div id="top"><div id="objective"></div><div id="bossbar" class="hidden"><i></i></div></div>
   <canvas id="radar" width="120" height="120"></canvas>
@@ -28,13 +28,18 @@
     <button data-k="grenade" class="t nade">GRANAT</button>
     <button data-k="swap" class="t swap">GANTI</button>
     <button data-k="order" class="t order">REGU</button>
+    <button data-k="aim" class="t aim">BIDIK</button>
     <button data-k="pause" class="t pause">II</button>
   </div>
 </div>
 <div id="screen"></div>
+<div id="dialog" class="hidden"><h3></h3><button>LEWATI ⏭</button><div class="box"><img alt=""><div><b></b><p></p><small></small></div></div></div>
 <script src="js/renderer.js"></script>
+<script src="js/textures.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/story.js"></script>
+<script src="js/weapons.js"></script>
+<script src="js/dialog.js"></script>
 <script src="js/world.js"></script>
 <script src="js/entities.js"></script>
 <script src="js/game.js"></script>

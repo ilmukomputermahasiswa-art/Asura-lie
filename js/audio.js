@@ -22,7 +22,14 @@ const SFX = (() => {
     o.frequency.setValueAtTime(a, ac.currentTime); o.frequency.exponentialRampToValueAtTime(b, ac.currentTime + d); env(o, v, d, 1800); };
   return {
     init,
-    shot: (v = 1) => { hiss(.25*v, .12, 2600); tone('square', 160, 40, .12*v, .08); },
+    shot: (v = 1, cls) => {
+      if (cls === 'tesla' || cls === 'asura' || cls === 'freeze') { tone('sawtooth', cls === 'freeze' ? 1500 : 900, 120, .13*v, .14); hiss(.08*v, .1, 4000); return; }
+      const big = cls === 'shotgun' || cls === 'sniper' || cls === 'rocket' || cls === 'launcher';
+      hiss((big ? .45 : .25)*v, big ? .32 : .12, big ? 1500 : 2600); tone('square', big ? 110 : 170, 35, (big ? .2 : .11)*v, big ? .18 : .08);
+    },
+    blip: hz => tone('square', hz, hz*.92, .025, .035),
+    tick: () => tone('square', 1100, 900, .05, .04),
+    jackpot: r => { for (let i = 0; i <= r + 1; i++) setTimeout(() => tone('square', 440*(1 + i*.26), 450*(1 + i*.26), .08, .14), i*110); },
     reload: () => { tone('square', 500, 300, .06, .06); setTimeout(() => tone('square', 700, 500, .06, .06), 250); },
     growl: v => tone('sawtooth', 70 + Math.random()*60, 45, .14*v, .7),
     scream: v => tone('sawtooth', 900, 300, .12*v, .8),

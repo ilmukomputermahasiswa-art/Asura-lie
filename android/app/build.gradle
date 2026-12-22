@@ -3,7 +3,7 @@ plugins { id 'com.android.application' version '8.5.2' }
 // salin file game dari akar repo ke dalam APK
 def webAssets = layout.buildDirectory.dir('web-assets')
 tasks.register('copyWeb', Sync) {
-    from(rootProject.file('..')) { include 'index.html', 'css/**', 'js/**' }
+    from(rootProject.file('..')) { include 'index.html', 'css/**', 'js/**', 'assets/**' }
     into webAssets
 }
 
@@ -14,8 +14,8 @@ android {
         applicationId 'id.asura.lie'
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
+        versionName '2.0'
     }
     sourceSets { main { assets.srcDirs = [webAssets.get().asFile] } }
 }
