@@ -15,6 +15,9 @@ Buka `index.html` di browser, atau aktifkan GitHub Pages (Settings → Pages →
 - **8 jenis zombie**: Mayat Berjalan, Pelari, Perayap, Peludah Asam, Peledak, Penjerit, Algojo, Boss Jenderal Surya
 - Kotak Misteri, 7 senjata, granat, radar, kontrol HP dan PC
 
+## APK Android
+Setiap push ke `main` merakit APK lewat GitHub Actions. Unduh: https://github.com/ilmukomputermahasiswa-art/Asura-lie/releases/latest/download/AsuraLie.apk
+
 ## Kontrol PC
 WASD jalan · Shift lari · klik tembak · R isi ulang · E pakai · G granat · Q ganti · F perintah regu · Esc jeda
 

@@ -1,0 +1,22 @@
+plugins { id 'com.android.application' version '8.5.2' }
+
+// salin file game dari akar repo ke dalam APK
+def webAssets = layout.buildDirectory.dir('web-assets')
+tasks.register('copyWeb', Sync) {
+    from(rootProject.file('..')) { include 'index.html', 'css/**', 'js/**' }
+    into webAssets
+}
+
+android {
+    namespace 'id.asura.lie'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'id.asura.lie'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    sourceSets { main { assets.srcDirs = [webAssets.get().asFile] } }
+}
+tasks.named('preBuild') { dependsOn 'copyWeb' }
