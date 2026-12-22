@@ -30,13 +30,8 @@ jobs:
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk SinyalHilang-Android.apk
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: SinyalHilang-Android.apk }
-  desktop:
-    strategy:
-      matrix:
-        include:
-          - { os: windows-latest, flag: --win, file: SinyalHilang-Windows.zip }
-          - { os: macos-latest, flag: --mac, file: SinyalHilang-Mac.zip }
-    runs-on: ${{ matrix.os }}
+  windows:
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,11 +42,11 @@ jobs:
           cp -r index.html css js assets desktop/app/
           cd desktop
           npm install --no-audit --no-fund
-          npx electron-builder ${{ matrix.flag }} --publish never
+          npx electron-builder --win --publish never
       - uses: actions/upload-artifact@v4
-        with: { name: "${{ matrix.file }}", path: "desktop/dist/${{ matrix.file }}" }
+        with: { name: windows, path: desktop/dist/SinyalHilang-Windows.zip }
   release:
-    needs: [web, apk, desktop]
+    needs: [web, apk, windows]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -60,3 +55,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: gh release create "v5.0.${{ github.run_number }}" out/* --title "SINYAL HILANG 5.0.${{ github.run_number }}" --notes "Android, Windows, Mac, dan Web (itch.io)" --latest
+
+  # Runner macOS kadang antre lama, jadi Mac menyusul setelah rilis terbit.
+  mac:
+    needs: release
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: |
+          mkdir -p desktop/app
+          cp -r index.html css js assets desktop/app/
+          cd desktop
+          npm install --no-audit --no-fund
+          npx electron-builder --mac --publish never
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "v5.0.${{ github.run_number }}" desktop/dist/SinyalHilang-Mac.zip --clobber
