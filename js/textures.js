@@ -3,6 +3,7 @@
 const TX = (() => {
   const T = { white:0, brick:1, concrete:2, plaster:3, asphalt:4, paving:5, rust:6, planks:7, crate:8, sandbag:9, winLit:10, winDark:11,
     door:12, roof:13, camo:14, cloth:15, torn:16, flesh:17, zface1:18, zface2:19, zface3:20, face1:21, face2:22, face3:23, vest:24,
+    leaves:38, tile:39, water:40, container:41, grass:42, thatch:43, fence:44,
     metal:25, wood:26, blood:27, poster:28, sign:29, fire:30, energy:31, paint:32, hazard:33, skyline:34, moon:35, dirt:36, shutter:37 };
   const cv = document.createElement('canvas'); cv.width = cv.height = 512;
   const c = cv.getContext('2d');
@@ -73,6 +74,14 @@ const TX = (() => {
   tile(T.moon, () => { c.clearRect(ox,oy,64,64); c.fillStyle = '#eee8d2'; c.beginPath(); c.arc(ox+32,oy+32,28,0,7); c.fill(); c.fillStyle = 'rgba(120,115,95,.45)'; for (const [x,y,r] of [[22,24,7],[40,38,9],[36,18,4],[24,44,5]]) { c.beginPath(); c.arc(ox+x,oy+y,r,0,7); c.fill(); } });
   tile(T.dirt, () => { noise(120, 60, [1,.84,.6]); blots(12,'rgba(0,0,0,.3)'); });
   tile(T.shutter, () => { noise(150, 24); for (let y = 0; y < 64; y += 6) { rect(0,y,64,2,'rgba(0,0,0,.45)'); rect(0,y+2,64,1,'rgba(255,255,255,.3)'); } blots(8,'rgba(110,40,8,.45)',12); });
+
+  tile(T.leaves, () => { c.clearRect(ox,oy,64,64); for (let i = 0; i < 190; i++) { const v = 90 + rnd()*130; const a = rnd()*6.3, q = Math.sqrt(rnd())*28; rect(30+Math.cos(a)*q, 30+Math.sin(a)*q, 4, 3, rgb(v*.55, v, v*.45)); } });
+  tile(T.tile, () => { noise(196, 14); for (let i = 0; i < 64; i += 16) { rect(i,0,1,64,'#6d7270'); rect(0,i,64,1,'#6d7270'); } blots(5,'rgba(90,70,30,.3)',10); blots(2,'rgba(120,10,5,.55)',8); });
+  tile(T.water, () => { noise(110, 26, [.7,.95,1]); for (let i = 0; i < 30; i++) rect(rnd()*56, rnd()*62, 4+rnd()*10, 1, 'rgba(255,255,255,.3)'); });
+  tile(T.container, () => { noise(180, 20); for (let x = 0; x < 64; x += 8) { rect(x,0,3,64,'rgba(0,0,0,.35)'); rect(x+3,0,1,64,'rgba(255,255,255,.3)'); } rect(0,0,64,4,'#555'); rect(0,60,64,4,'#555'); blots(8,'rgba(100,40,5,.4)',10); });
+  tile(T.grass, () => { noise(110, 55, [.8,1,.6]); for (let i = 0; i < 80; i++) rect(rnd()*63, rnd()*59, 1, 3+rnd()*3, 'rgba(160,200,90,.6)'); blots(6,'rgba(60,40,20,.35)',12); });
+  tile(T.thatch, () => { noise(140, 30, [1,.8,.45]); for (let i = 0; i < 130; i++) rect(rnd()*63, rnd()*56, 1, 4+rnd()*8, rnd()<.5 ? 'rgba(60,35,8,.6)' : 'rgba(255,220,130,.4)'); for (let y = 15; y < 64; y += 16) rect(0,y,64,2,'rgba(30,15,0,.55)'); });
+  tile(T.fence, () => { c.clearRect(ox,oy,64,64); for (let k = -64; k < 64; k += 12) for (let i = 0; i < 64; i++) { const x = k + i; if (x >= 0 && x < 64) { rect(x, i, 2, 1, '#c9ccd0'); rect(x, 63-i, 2, 1, '#9a9ea4'); } } rect(0,0,64,3,'#ddd'); });
 
   R.texture(cv);
   return T;

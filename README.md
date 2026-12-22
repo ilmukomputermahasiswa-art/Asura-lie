@@ -6,17 +6,17 @@ Tim pasukan khusus **Asura** diterjunkan untuk memburu "teroris", ternyata dijeb
 di distrik Kalamaya yang sudah tercemar wabah.
 
 Naskah lengkap dialog: [STORY.md](STORY.md) (mengandung bocoran).
+Versi 3: 16 bab, 8 peta, cutscene, bahasa Indonesia/Inggris, musik, bab horor, tentara musuh, dan 2 ending.
 
 ## Cara main
 Buka `index.html` di browser, atau aktifkan GitHub Pages (Settings → Pages → Deploy from a branch → `main` / root).
 
 ## Isi
-- **Cerita 5 episode**: Hujan di Atas Kebohongan, Kota yang Dihapus, Laboratorium Nol, Jenderal yang Tidak Mati, Fajar Evakuasi
-- **Mode Bertahan**: tahan 10 menit sampai helikopter evakuasi tiba, lalu naik ke helipad
-- **5 bot rekan**: Raka (penyerbu), Dewi (runduk), Bima (berat), Sari (medis), Jaka (pendobrak)
-- **8 jenis zombie**: Mayat Berjalan, Pelari, Perayap, Peludah Asam, Peledak, Penjerit, Algojo, Boss Jenderal Surya
-- 20 senjata dalam 4 kelangkaan, gacha (koin dari bermain, tanpa uang asli), gudang senjata, level senjata
-- Kotak Gacha di dalam pertempuran, bidik (ADS), teropong, granat, radar, kontrol HP dan PC
+- **Cerita 16 bab** dengan cutscene 3D, dialog dwibahasa, anggota tim yang gugur, 2 keputusan, **good ending** dan **bad ending**
+- **8 peta**: kota, hutan, rumah sakit, pelabuhan, gorong-gorong, desa, pangkalan militer, laboratorium
+- Musuh zombie dan tentara, bab horor tanpa senjata, mode rahasia
+- **Mode Bertahan** 10 menit di peta pilihan, dengan Kotak Gacha
+- 20 senjata, gacha (koin dari bermain, tanpa uang asli), musik dan suara sintesis
 
 ## APK Android
 Setiap push ke `main` merakit APK lewat GitHub Actions. Unduh: https://github.com/ilmukomputermahasiswa-art/Asura-lie/releases/latest/download/AsuraLie.apk

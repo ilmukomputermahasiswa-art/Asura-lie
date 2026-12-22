@@ -45,7 +45,7 @@ p.line{text-align:left}p.line b{color:#8fd6a0}
 small{color:#8d877c}
 .aim{right:192px;bottom:62px}
 #scope{position:absolute;inset:0;background:linear-gradient(#000,#000) 50% 50%/1px 72vmin no-repeat,linear-gradient(#000,#000) 50% 50%/72vmin 1px no-repeat,radial-gradient(circle,transparent 0 36vmin,#000 36.5vmin)}
-.logo{display:block;margin-left:auto;margin-right:auto;width:min(560px,92vw)!important;max-height:42vh}
+.logo{display:block;margin-left:auto;margin-right:auto;width:min(520px,88vw)!important;max-height:34vh}
 .coin{color:#ffc53d;font-weight:800}
 #screen>.cards{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
 .card{flex:1;width:122px;padding:6px;border:2px solid var(--c);border-radius:8px;background:linear-gradient(#111014,color-mix(in srgb,var(--c) 26%,#0c0b0e));display:flex;flex-direction:column;align-items:center;font-size:11px;line-height:1.35}
@@ -69,3 +69,14 @@ small{color:#8d877c}
 #dialog .box>div{flex:1;display:flex;flex-direction:column}
 #dialog p{margin:4px 0;text-align:left;font-size:15px;line-height:1.45;color:#eee}
 #dialog small{margin-top:auto;text-align:right;font-size:10px}
+#toast{position:absolute;left:50%;top:30%;transform:translateX(-50%);width:80vw;text-align:center;font-size:20px;font-weight:800;color:#ffd76a;letter-spacing:1px}
+#stamina{width:180px;height:5px;background:#0009;margin-bottom:3px}
+#stamina i{display:block;height:100%;background:#4cf}
+body.touch #stamina{width:110px}
+body.unarmed .fire,body.unarmed .reload,body.unarmed .nade,body.unarmed .swap,body.unarmed .order,body.unarmed .aim,body.unarmed #cross{display:none}
+body.zombie .reload,body.zombie .swap,body.zombie .order,body.zombie .aim{display:none}
+body.unarmed .use{right:40px;bottom:80px;width:84px;height:84px;background:#24506099}
+#screen.menu>button{max-width:460px}
+#gl.memory{filter:sepia(.85) contrast(1.05) brightness(1.1)}
+#dialog{animation:fade .9s}
+@keyframes fade{from{background-color:#000}}

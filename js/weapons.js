@@ -1,10 +1,10 @@
 'use strict';
 /* Data senjata, model 3D, ikon, gacha, dan penyimpanan. Gacha hanya memakai koin dari bermain. */
 const RARITY = [
-  { name:'Biasa',      col:'#aab0b6', rate:55, box:35, refund:30 },
-  { name:'Langka',     col:'#4aa3ff', rate:30, box:35, refund:60 },
-  { name:'Epik',       col:'#c077ff', rate:12, box:22, refund:150 },
-  { name:'Legendaris', col:'#ffb42e', rate:3,  box:8,  refund:400 },
+  { name:'Biasa',      en:'Common',      col:'#aab0b6', rate:55, box:35, refund:30 },
+  { name:'Langka',     en:'Rare',     col:'#4aa3ff', rate:30, box:35, refund:60 },
+  { name:'Epik',       en:'Epic',       col:'#c077ff', rate:12, box:22, refund:150 },
+  { name:'Legendaris', en:'Legendary', col:'#ffb42e', rate:3,  box:8,  refund:400 },
 ];
 const STEEL=[.55,.57,.62], DARK=[.3,.31,.34], BLACK=[.17,.17,.19], WOOD=[.75,.46,.24], OLIVE=[.42,.48,.28], TAN=[.72,.62,.42],
       WHITE=[.85,.9,.95], GOLD=[1,.76,.25], RED=[.7,.14,.1], PURPLE=[.62,.2,.95], CYAN=[.3,.85,1], ORANGE=[1,.5,.08], GREEN=[.4,1,.3];
@@ -92,7 +92,7 @@ function weaponIcon(id) {
 }
 
 const Store = (() => {
-  const fresh = () => ({ coins:1000, owned:{ g9:1, ar7:1 }, load:['g9','ar7'], pity:0, height:300 });
+  const fresh = () => ({ coins:1000, owned:{ g9:1, ar7:1 }, load:['g9','ar7'], pity:0, height:300, lang:'id', music:true, sfx:true, unlocked:0, docs:{}, flags:{}, endings:{}, run:null });
   let data = fresh();
   try { data = { ...data, ...JSON.parse(localStorage.getItem('asura_save') || '{}') }; } catch {}
   const save = () => { try { localStorage.setItem('asura_save', JSON.stringify(data)); } catch {} };

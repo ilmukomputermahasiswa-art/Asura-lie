@@ -1,5 +1,5 @@
 'use strict';
-/* Adegan dialog bergaya novel visual dengan potret piksel tiap tokoh. */
+/* Cutscene: aktor 3D beranimasi + kamera sinematik + kotak dialog berpotret. */
 const Dialog = (() => {
   // warna nama, kulit, rambut, penutup kepala, baju, ciri
   const CAST = {
@@ -13,7 +13,16 @@ const Dialog = (() => {
     'Jenderal Surya': ['#ff5a4a','#b9876c','#b8b8b0','#26331f','#2c3a22','old general'],
     'Pilot Garuda-2': ['#7fd8ff','#c99a74','#222','#2d6f8a','#2b4a56','pilot'],
     'Komando':        ['#ff7b6b','#222','#111','#181818','#141414','shadow'],
+    'Nisa':           ['#ffb6d9','#e6b08c','#2a1a10',null,'#d9567f','long young'],
+    'Lintang':        ['#c8b6ff','#d9a47e','#3b1d10',null,'#8fb8b0','long'],
   };
+  const LOOK = {
+    'Kapten Arya':{ col:[.5,.56,.34], face:'face1', gun:'ar7' }, 'Dr. Laras':{ col:[.94,.96,1], face:'face3', npc:'coat' },
+    'Jenderal Surya':{ col:[.3,.44,.24], face:'face2', npc:'general', scale:1.06 },
+  };
+  LOOK.Nisa = { col:[1,.5,.68], face:'face3', npc:'coat', scale:.62 };
+  LOOK.Lintang = { col:[.66,.9,.84], face:'face3', npc:'coat', scale:.96 };
+  for (const m of SQUAD) LOOK[m.name] = { col:m.col, face:m.face, gun:m.gun };
   const faces = {};
   function portrait(who) {
     if (faces[who]) return faces[who];
@@ -21,14 +30,14 @@ const Dialog = (() => {
     const g = cv.getContext('2d'), r = (x,y,w,h,c) => { g.fillStyle = c; g.fillRect(x,y,w,h); };
     const c = CAST[who];
     r(0,0,32,32,'#15161b');
-    if (!c) {   // narator, rekaman, berkas
+    if (!c) {
       if (who === 'Narator') { r(7,7,18,18,'#5a1612'); r(10,10,12,9,'#d8cfae'); r(12,19,8,4,'#d8cfae'); r(12,13,3,3,'#e02010'); r(17,13,3,3,'#e02010'); }
       else { r(8,5,16,22,'#d8cfae'); for (let y = 9; y < 24; y += 3) r(10,y,12,1,'#4a443c'); r(10,6,8,2,'#8e1a12'); }
       return faces[who] = cv.toDataURL();
     }
     const [, skin, hair, cap, cloth, tags = ''] = c, has = t => tags.includes(t);
     for (let y = 0; y < 32; y += 2) r(0,y,32,1,'#1c1e25');
-    if (has('long')) { r(7,9,18,19,hair); }
+    if (has('long')) r(7,9,18,19,hair);
     r(has('big') ? 1 : 4,25,has('big') ? 30 : 24,7,cloth); r(13,22,6,5,skin); r(14,26,4,3,'#0005');
     r(9,8,14,16,skin); r(10,24,12,1,skin); r(8,14,1,4,skin); r(23,14,1,4,skin);
     r(9,8,14,3,hair); r(9,11,2,4,hair); r(21,11,2,4,hair);
@@ -48,36 +57,125 @@ const Dialog = (() => {
   const color = who => CAST[who] ? CAST[who][0] : '#c9c2b2';
 
   const root = document.getElementById('dialog'), $ = s => root.querySelector(s);
-  let lines = [], at = 0, shown = 0, timer = null, done = null;
+  let lines = [], at = 0, shown = 0, timer = null, done = null, full = '';
+  let actors = [], horde = [], center = { x:0, z:0 }, fwd = 0, shot = null, heli = 0, boom = 0, speaker = null, saved = null;
+
+  // ---------- panggung ----------
+  function setStage(squad, at) {
+    const info = World.info, p = at ? World.free(at.x - Math.sin(at.yaw)*3, at.z - Math.cos(at.yaw)*3) : World.free(info.start[0], info.start[1] - 3);
+    center = p; fwd = at ? at.yaw : info.start[2]; actors = []; horde = []; heli = 0; boom = 0; shot = null; saved = null; memory(false);
+    const extra = [];
+    ['Kapten Arya', ...squad, ...extra].forEach((name, i) => addActor(name, i));
+  }
+  function addActor(name, i = actors.length) {
+    if (!LOOK[name] || actors.some(a => a.name === name)) return actors.find(a => a.name === name);
+    const side = i ? (i % 2 ? 1 : -1)*Math.ceil(i/2)*1.05 : 0, back = i ? (Math.ceil(i/2))*.45 : 0;
+    let x = center.x + side, z = center.z + back;
+    if (World.blocked(x, z, .35)) { const q = World.free(x, z); x = q.x; z = q.z; }
+    const a = { name, ...LOOK[name], x, z, yaw:Math.PI + side*-.12, walk:0, cine:1 };
+    actors.push(a); return a;
+  }
+  const memory = on => R.canvas.classList.toggle('memory', on);
+  function act(o) {
+    if (!o) return;
+    if (o.memory) { if (!saved) saved = { actors, horde }; actors = []; horde = []; o.memory.forEach((n, i) => addActor(n, i)); memory(true); speaker = actors.find(a => a.name === lines[at][0]) || null; }
+    if (o.now && saved) { ({ actors, horde } = saved); saved = null; memory(false); speaker = actors.find(a => a.name === lines[at][0]) || null; }
+    if (o.music) SFX.music(o.music);
+    if (o.enter) { const a = addActor(o.enter); if (a) { a.x = center.x; a.z = center.z - 2.2; if (World.blocked(a.x, a.z, .35)) { a.z = center.z - 1; } a.yaw = 0; a.enter = 1; } }
+    for (const key of ['die','kneel']) if (o[key]) { const a = addActor(o[key]); if (a) { if (key === 'die') { a.dying = 0; SFX.music('farewell'); } else a.kneel = true; speaker = a; } }
+    if (o.horde) for (let i = 0; i < o.horde; i++) {
+      const q = World.free(center.x + (Math.random()-.5)*12, center.z - 7 - Math.random()*7);
+      horde.push({ type:['walker','walker','runner','screamer','bomber','crawler'][i % 6], id:i+1, x:q.x, z:q.z, yaw:0, walk:i, cool:0, flash:0, slow:0 });
+    }
+    if (o.boom) { boom = 1; SFX.boom(.8); }
+    if (o.heli) { heli = .01; }
+    if (o.stinger) SFX.stinger();
+  }
+
   function line() {
-    const [who, text] = lines[at];
-    $('img').src = portrait(who); const name = $('b'); name.textContent = who; name.style.color = color(who);
-    $('small').textContent = `${at+1}/${lines.length} · ketuk untuk lanjut`;
+    const l = lines[at], who = l[0];
+    speaker = actors.find(a => a.name === who) || null;
+    if (speaker) speaker.enter = 0;
+    shot = { t:0, side: at % 2 ? 1 : -1, type: at % 4 };
+    act(l[3]);
+    full = T(l[1], l[2]);
+    $('img').src = portrait(who); const name = $('b'); name.textContent = nameOf(who); name.style.color = color(who);
+    $('small').textContent = `${at+1}/${lines.length} · ${T('ketuk untuk lanjut','tap to continue')}`;
     const out = $('p'), voice = 300 + [...who].reduce((s, ch) => s + ch.charCodeAt(0), 0) % 500;
     shown = 0; out.textContent = ''; clearInterval(timer);
     timer = setInterval(() => {
-      out.textContent = text.slice(0, ++shown);
-      if (shown % 3 === 0) SFX.blip(voice);
-      if (shown >= text.length) { clearInterval(timer); timer = null; }
+      out.textContent = full.slice(0, ++shown);
+      if (shown % 3 === 0 && who !== 'Narator') SFX.blip(voice);
+      if (shown >= full.length) { clearInterval(timer); timer = null; }
     }, 24);
   }
   function next() {
     if (!done) return;
-    if (timer) { clearInterval(timer); timer = null; $('p').textContent = lines[at][1]; return; }
+    if (timer) { clearInterval(timer); timer = null; $('p').textContent = full; return; }
     if (++at < lines.length) line(); else finish();
   }
   function finish() {
     if (!done) return;
-    clearInterval(timer); timer = null; root.classList.add('hidden');
+    clearInterval(timer); timer = null; root.classList.add('hidden'); memory(false);
     const fn = done; done = null; fn();
   }
-  function play(title, script, onDone) {
-    lines = script; at = 0; done = onDone; root.classList.remove('hidden'); $('h3').textContent = title; line();
+  // skip = lewati semua baris, tetap jalankan aksinya
+  function play(title, script, onDone, mus = 'sad') {
+    if (!script.length) return onDone();
+    lines = script; at = 0; done = onDone; root.classList.remove('hidden'); $('h3').textContent = title;
+    $('button').textContent = T('LEWATI ⏭','SKIP ⏭'); SFX.music(mus); line();
   }
+
+  // ---------- render adegan ----------
+  let last = 0;
+  function render(time, env) {
+    const dt = Math.min(.05, Math.max(0, time - last)); last = time;
+    if (shot) shot.t += dt;
+    R.begin(); World.drawDynamic(time);
+    for (const a of actors) {
+      if (a.dying !== undefined) { a.dying = Math.min(1, a.dying + dt*.55); a.fall = a.dying; }
+      if (a.enter) { a.walk += dt*5; a.z = Math.min(center.z - 1.2, a.z + dt*.35); }
+      a.talk = a === speaker && !!timer && a.fall === undefined;
+      drawSoldier(a, time);
+    }
+    for (const z of horde) {
+      if (Math.hypot(z.x - center.x, z.z - center.z) > 3.5) { const d = Math.hypot(center.x - z.x, center.z - z.z); World.move(z, (center.x - z.x)/d*dt*1.3, (center.z - z.z)/d*dt*1.3, .35); z.walk += dt*5; }
+      z.yaw = Math.atan2(center.x - z.x, center.z - z.z); drawZombie(z, time);
+    }
+    if (heli) { heli += dt; Game.drawHeli(center.x + 5, 3.4 + Math.min(7, heli*1.2), center.z - 6, time); if (Math.random() < dt*9) SFX.heli(.7); }
+
+    // kamera: dekat pada pembicara, lebar untuk narator
+    let pos, look;
+    const k = shot ? shot.t : 0, f = speaker;
+    if (f) {
+      // variasi bidikan: medium, close-up, sudut rendah, dolly menyamping
+      const dying = f.dying !== undefined, ty = dying ? 0 : shot.type, s = f.scale || 1;
+      const d = dying ? 2.6 - Math.min(.8, k*.14) : [2.2, 1.35, 2.4, 2.8][ty] - Math.min(.45, k*.07);
+      let yaw = f.yaw + shot.side*([.42, .25, .6, 1.0 - Math.min(.7, k*.1)][ty] + k*.02);
+      const free = World.ray(f.x, 1.6, f.z, Math.sin(yaw), 0, Math.cos(yaw), d);
+      const h = dying ? 1.1 + Math.min(.9, k*.12) : f.kneel ? 1.3 : [1.7, 1.62, .9, 1.85][ty];
+      pos = [f.x + Math.sin(yaw)*Math.max(.7, free - .2), h*s, f.z + Math.cos(yaw)*Math.max(.7, free - .2)];
+      look = [f.x, (dying ? .5 : f.kneel ? 1.05 : ty === 1 ? 1.62 : 1.45)*s, f.z];
+    } else {
+      const yaw = fwd + shot?.side*.7 + Math.sin(time*.13)*.5, r = 7.5 - Math.min(1.5, k*.25);
+      const free = World.ray(center.x, 2.4, center.z, Math.sin(yaw), 0, Math.cos(yaw), r);
+      pos = [center.x + Math.sin(yaw)*Math.max(1.5, free - .3), World.info.indoor ? 3 : 3.6 - Math.min(1, k*.15), center.z + Math.cos(yaw)*Math.max(1.5, free - .3)];
+      look = [center.x, 1.1, center.z - 1.5];
+    }
+    const dx = look[0]-pos[0], dy = look[1]-pos[1], dz = look[2]-pos[2];
+    boom = Math.max(0, boom - dt);
+    const cam = { x:pos[0] + (Math.random()-.5)*boom*.3, y:pos[1] + (Math.random()-.5)*boom*.2, z:pos[2], yaw:Math.atan2(-dx, -dz), pitch:Math.atan2(dy, Math.hypot(dx, dz)) - .1, fov:1 };
+    World.sky(cam, env);
+    const lights = World.nearLights(cam, time, 6);
+    lights.unshift({ x:center.x, y:3.2, z:center.z - 2, r:9, c:[.55,.5,.45] });
+    if (boom > .4) lights.unshift({ x:center.x, y:2, z:center.z - 5, r:20, c:[2.5,1.4,.5] });
+    R.draw(cam, { ...env, flash:env.flash*.5 }, lights);
+  }
+
   root.addEventListener('click', e => { SFX.init(); if (e.target.closest('button')) finish(); else next(); });
   addEventListener('keydown', e => {
     if (!done) return;
     if (e.code === 'Escape') finish(); else if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); next(); }
   });
-  return { play, portrait, color, get open() { return !!done; } };
+  return { play, portrait, color, setStage, render, get open() { return !!done; } };
 })();
