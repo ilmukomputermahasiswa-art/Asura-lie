@@ -46,6 +46,6 @@ const EPISODES = [
   radio: [[30,'Pilot Garuda-2','Dua setengah menit. Kami melihat gerombolan dari udara.'],[90,'Bima','Peluruku tinggal doa, Kapten!'],[150,'Pilot Garuda-2','Tiga puluh detik! Merapat ke helipad!']],
   outro: [['Narator','Saat matahari terbit, seluruh dunia membaca berkas Proyek ASURA.'],['Narator','Republik Varuna membantah. Lalu seorang penyiar berita mulai batuk di siaran langsung...'],['Kapten Arya','Ini belum selesai.'],['Narator','TAMAT MUSIM 1']] },
 ];
-const SURVIVAL = { title: 'MODE BERTAHAN', env: 'merah', intro: [['Pilot Garuda-2','Bantuan evakuasi tiba dalam lima menit. Gelombang akan makin ganas. Bertahanlah.']],
-  mission: { type: 'survive', goal: 300, text: 'Bertahan sampai evakuasi tiba' }, radio: [[150,'Pilot Garuda-2','Setengah jalan, Asura!'],[270,'Pilot Garuda-2','Tiga puluh detik! Ke helipad!']],
+const SURVIVAL = { title: 'MODE BERTAHAN', env: 'merah', intro: [['Pilot Garuda-2','Bantuan evakuasi tiba dalam sepuluh menit. Gelombang akan makin ganas. Bertahanlah.']],
+  mission: { type: 'survive', goal: 600, text: 'Bertahan sampai evakuasi tiba' }, radio: [[300,'Pilot Garuda-2','Setengah jalan, Asura!'],[480,'Pilot Garuda-2','Dua menit lagi. Isi ulang amunisi kalian!'],[570,'Pilot Garuda-2','Tiga puluh detik! Ke helipad!']],
   outro: [['Pilot Garuda-2','Semua naik! Kalian berhasil keluar hidup-hidup.']] };

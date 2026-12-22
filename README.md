@@ -10,7 +10,7 @@ Buka `index.html` di browser, atau aktifkan GitHub Pages (Settings → Pages →
 
 ## Isi
 - **Cerita 5 episode**: Hujan di Atas Kebohongan, Kota yang Dihapus, Laboratorium Nol, Jenderal yang Tidak Mati, Fajar Evakuasi
-- **Mode Bertahan**: tahan 5 menit sampai helikopter evakuasi tiba, lalu naik ke helipad
+- **Mode Bertahan**: tahan 10 menit sampai helikopter evakuasi tiba, lalu naik ke helipad
 - **5 bot rekan**: Raka (penyerbu), Dewi (runduk), Bima (berat), Sari (medis), Jaka (pendobrak)
 - **8 jenis zombie**: Mayat Berjalan, Pelari, Perayap, Peludah Asam, Peledak, Penjerit, Algojo, Boss Jenderal Surya
 - Kotak Misteri, 7 senjata, granat, radar, kontrol HP dan PC
