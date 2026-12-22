@@ -71,8 +71,63 @@ const World = (() => {
     R.push(); R.translate(x, 0, z); R.rotY(a); R.box(0, 1.05, 0, .9, 2.1, .7, [.4,.55,.6], TX.metal); R.panel(0, 1.05, .36, .7, 1.8, [.55,.7,.75], TX.shutter); R.box(.28, 1.05, .39, .06, .18, .04, [1,.85,.2], 0, .8); R.pop();
   }
 
+  // ---------- pernak-pernik ----------
+  function burncar(x, z, turn) {
+    car(x, z, turn, [.16,.13,.11]);
+    fires.push({ x:x + (turn ? 0 : 1), z:z + (turn ? 1 : 0) }); lights.push({ x, y:2.2, z, r:10, c:[1.6,.6,.15], fire:1 });
+    for (let i = 0; i < 6; i++) R.flat(x + (rnd()-.5)*5, .04 + i*.001, z + (rnd()-.5)*5, .8, .8, [.16,.14,.12], TX.dirt);
+  }
+  function body(x, z) {
+    const c = [[.3,.35,.5],[.5,.2,.16],[.55,.55,.5],[.25,.3,.2]][rnd()*4|0];
+    R.flat(x, .025, z, 1.6 + rnd(), 1.6 + rnd(), [.8,.7,.7], TX.blood);
+    R.push(); R.translate(x, .14, z); R.rotY(rnd()*6); R.box(0, 0, 0, .46, .24, .7, c, TX.torn); R.box(.05, 0, .55, .26, .22, .26, [.66,.6,.5], TX.flesh);
+    for (const s of [-1,1]) { R.box(s*.15, -.03, -.65, .17, .16, .7, c, TX.cloth); R.box(s*.42, -.05, .2 + rnd()*.2, .45, .1, .12, [.66,.6,.5], TX.flesh); } R.pop();
+  }
+  function ambulance(x, z) {
+    add(x, z, 5, 2.4, 2.6); R.box(x - .4, 1.45, z, 3.6, 2, 2.2, [.92,.92,.9], TX.paint); R.box(x + 2, 1.05, z, 1.2, 1.3, 2.1, [.92,.92,.9], TX.paint); R.box(x + 2.3, 1.45, z, .7, .55, 2.14, [.2,.3,.36], TX.winDark);
+    for (const s of [-1.12,1.12]) { R.box(x - .4, 1.55, z + s, .9, .24, .02, [1,.08,.08], 0, .6); R.box(x - .4, 1.55, z + s, .24, .9, .02, [1,.08,.08], 0, .6); }
+    for (const sx of [-1.6,1.8]) for (const s of [-1.1,1.1]) R.cyl(x + sx, .42, z + s, .42, .42, .26, 9, 2, [.1,.1,.1], TX.cloth);
+    R.box(x + 1.2, 2.56, z, .5, .18, 1.2, [1,.1,.1], 0, 1); fires.push({ x:x - 2.6, z }); lights.push({ x:x - 2.5, y:2, z, r:9, c:[1.5,.6,.15], fire:1 });
+  }
+  const open_ = (x, z, r) => !blocked(x, z, r) && Math.hypot(x - info.start[0], z - info.start[1]) > 6 && Math.hypot(x, z) > 6;
+  function scatter(n, r, fn) { for (let i = 0, made = 0; i < n*12 && made < n; i++) { const x = (rnd()-.5)*70, z = (rnd()-.5)*70; if (open_(x, z, r)) { fn(x, z); made++; } } }
+  function decorate(name) {
+    if (name === 'ruang' || name === 'kabin') return;
+    scatter(info.indoor ? 6 : 9, .5, body);
+    scatter(info.indoor ? 40 : 60, .2, (x, z) => { R.push(); R.translate(x, .03, z); R.rotY(rnd()*6); R.box(0, 0, 0, .25 + rnd()*.3, .03 + rnd()*.05, .18 + rnd()*.2, [.75,.72,.64], TX.concrete); R.pop(); });
+    if (!info.indoor) {
+      if (name !== 'hutan') scatter(4, 3, (x, z) => burncar(x, z, rnd() < .5 ? 1 : 0));
+      if (name === 'kota') { if (open_(-6, -16, 2)) ambulance(-6, -16);
+        for (const [x,z] of [[-14,4],[15,7],[2,-22]]) { R.box(x, 2.4, z, .14, 4.8, .14, [.3,.3,.32], TX.metal); R.box(x, 4.3, z, 2.2, .8, .1, [.2,.35,.6], TX.sign, .25); } }
+      scatter(8, .8, (x, z) => barrel(x, z, rnd() < .3 ? [.6,.2,.12] : [.3,.45,.2]));
+      scatter(8, 1, (x, z) => { for (let i = 0; i < 3; i++) R.cyl(x + rnd()*.3, .13 + i*.22, z + rnd()*.3, .42, .42, .2, 10, 1, [.12,.12,.12], TX.cloth); add(x, z, .8, .8, .7); });
+      scatter(12, .5, (x, z) => { R.push(); R.translate(x, .2, z); R.rotY(rnd()*6); R.box(0, 0, 0, .7, .4, .45, [[.5,.14,.1],[.2,.3,.45],[.4,.3,.2]][rnd()*3|0], TX.cloth); R.box(0, .24, 0, .2, .06, .06, [.15,.12,.1]); R.pop(); });
+      scatter(3, 3, (x, z) => fire(x, z));
+    } else {
+      scatter(14, .5, (x, z) => { R.push(); R.translate(x, .26, z); R.rotY(rnd()*6); R.rotZ(1.57); R.box(0, 0, 0, .06, .5, .5, [.5,.36,.22], TX.wood); R.box(.3, -.2, 0, .55, .06, .5, [.5,.36,.22], TX.wood); R.pop(); });
+      scatter(8, .8, (x, z) => { add(x, z, .7, .7, .9); R.box(x, .5, z, .7, .1, .7, [.6,.66,.7], TX.metal); for (const s of [-.4,.4]) R.cyl(x + s, .4, z, .4, .4, .07, 10, 0, [.14,.14,.14], TX.cloth); R.box(x, .9, z - .32, .7, .8, .08, [.6,.66,.7], TX.metal); });
+    }
+  }
+
   // ---------- daftar peta ----------
   const MAPS = {
+    ruang: { name:['Di Dalam','Inside'], start:[0,5,0], indoor:1, build() {
+      ground([.66,.52,.38], 'planks', 2); ceiling([.3,.25,.2], 'planks');
+      for (const [x,z,w,d] of [[0,-9,19,1],[0,9,19,1],[-9,0,1,17],[9,0,1,17]]) WALL(x, z, w, d, 3.8, 'plaster', [.7,.64,.5]);
+      for (const x of [-7.6,7.6]) for (const z of [-6,-1,4]) { add(x, z, 1.2, 3, 2.4); R.box(x, 1.2, z, 1.2, 2.4, 3, [.5,.34,.2], TX.wood); for (let k = 0; k < 9; k++) R.box(x - Math.sign(x)*.62, .5 + (k/3|0)*.75, z - 1 + (k % 3), .1, .4, .3, [[.8,.2,.1],[.2,.6,.7],[.9,.8,.4]][k % 3], TX.paint, .2); }
+      add(3.5, -5, 2.4, 1.3, 1); R.box(3.5, .9, -5, 2.4, .12, 1.3, [.6,.42,.25], TX.wood); for (const x of [-1.1,1.1]) for (const z of [-.55,.55]) R.box(3.5 + x, .45, -5 + z, .1, .9, .1, [.4,.3,.2], TX.wood);
+      R.box(3.1, 1.15, -5, .5, .36, .4, [.2,.25,.2], TX.metal); R.box(3.1, 1.2, -4.79, .3, .14, .01, [.3,1,.4], 0, .9); R.cyl(4.2, 1.1, -4.8, .1, .1, .22, 8, 1, [.9,.9,.85], 0, .5);
+      add(-4, -6.6, 2.4, 3, .7); R.box(-4, .45, -6.6, 2.4, .3, 3, [.6,.6,.55], TX.cloth); R.box(-4, .7, -7.7, 1.6, .2, .6, [.9,.9,.85], TX.cloth);
+      R.panel(-3, 2, -8.45, 1.2, 1.4, [1,1,1], TX.poster); R.panel(2, 2.1, -8.45, 1.6, 1.1, [1,1,1], TX.winDark);
+      lights.push({ x:0, y:3, z:-2, r:12, c:[1.2,.85,.5] }, { x:4, y:2, z:-4, r:5, c:[1.4,.9,.4] }); R.box(0, 3.7, -2, .8, .1, .8, [1,.85,.55], 0, 1);
+      blood(8);
+    } },
+    kabin: { name:['Kabin Helikopter','Helicopter Cabin'], start:[0,2,0], indoor:1, build() {
+      ground([.3,.34,.32], 'metal', 1);
+      for (const x of [-2.4,2.4]) { WALL(x, 0, .3, 12, 1.1, 'camo', [.36,.44,.3]); R.box(x, 2.9, 0, .3, .8, 12, [.36,.44,.3], TX.camo); for (let z = -6; z <= 6; z += 2) R.box(x, 1.9, z, .34, 1.6, .24, [.3,.36,.26], TX.metal); R.box(x*.8, .42, 0, .7, .12, 9, [.3,.24,.18], TX.cloth); }
+      WALL(0, -6, 5, .4, 3.2, 'camo', [.3,.36,.26]); R.panel(0, 2, -5.75, 3, 1.2, [.5,.6,.7], TX.winDark); R.box(0, 3.35, 0, 5.1, .2, 12, [.25,.3,.22], TX.metal);
+      for (const z of [-3,1]) { R.box(0, 3.2, z, .3, .06, .3, [1,.2,.1], 0, 1); lights.push({ x:0, y:2.6, z, r:6, c:[1,.3,.2] }); }
+    } },
     kota: { name:['Distrik Kalamaya','Kalamaya District'], start:[0,8,0], build() {
       ground([.62,.62,.64], 'asphalt');
       const B = [[-24,-24,12,10,9,'brick',[.8,.7,.66]],[0,-28,14,7,7,'concrete',[.6,.68,.72]],[25,-23,10,12,11,'plaster',[.7,.66,.54]],[-29,2,8,14,6,'plaster',[.5,.68,.52]],
@@ -178,10 +233,11 @@ const World = (() => {
     } },
   };
 
-  const blocked = (x, z, r) => solids.some(s => Math.abs(x - s.x) < s.w/2 + r && Math.abs(z - s.z) < s.d/2 + r);
-  function move(e, dx, dz, r) {
-    if (!blocked(e.x + dx, e.z, r)) e.x += dx;
-    if (!blocked(e.x, e.z + dz, r)) e.z += dz;
+  // low = tinggi rintangan yang boleh dilewati (saat melompat)
+  const blocked = (x, z, r, low = 0) => solids.some(s => s.h > low && Math.abs(x - s.x) < s.w/2 + r && Math.abs(z - s.z) < s.d/2 + r);
+  function move(e, dx, dz, r, low = 0) {
+    if (!blocked(e.x + dx, e.z, r, low)) e.x += dx;
+    if (!blocked(e.x, e.z + dz, r, low)) e.z += dz;
   }
   function ray(ox, oy, oz, dx, dy, dz, max = 80) {
     let best = dy < 0 ? Math.min(max, -oy / dy) : max;
@@ -231,12 +287,13 @@ const World = (() => {
   }
   function load(name) {
     if (name === key) return;
-    key = name; solids = []; lights = []; fires = []; flickers = []; seed = 99;
+    key = name; solids = []; lights = []; fires = []; flickers = []; seed = 99 + name.length*13;
     info = { ...MAPS[name], key:name, lockers:[] };
     R.bake(() => {
       info.build();
+      decorate(name);
       // setiap peta punya cukup loker untuk bersembunyi
-      for (let k = 0; k < 400 && info.lockers.length < 9; k++) {
+      for (let k = 0; k < 400 && name !== 'ruang' && name !== 'kabin' && info.lockers.length < 9; k++) {
         const x = (rnd()-.5)*66, z = (rnd()-.5)*66;
         if (!blocked(x, z, 1.4) && Math.hypot(x - info.start[0], z - info.start[1]) > 7 && Math.hypot(x - HELI.x, z - HELI.z) > 7 && !info.lockers.some(l => Math.hypot(l.x - x, l.z - z) < 14)) locker(x, z, (rnd()*4|0)*1.5708);
       }

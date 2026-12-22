@@ -1,4 +1,4 @@
-name: Build APK
+name: Build game
 on:
   push:
     branches: [main]
@@ -6,6 +6,13 @@ on:
 permissions:
   contents: write
 jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: zip -r SinyalHilang-Web-itch.zip index.html css js assets
+      - uses: actions/upload-artifact@v4
+        with: { name: web, path: SinyalHilang-Web-itch.zip }
   apk:
     runs-on: ubuntu-latest
     steps:
@@ -20,10 +27,36 @@ jobs:
           mkdir -p ~/.android
           test -f ~/.android/debug.keystore || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
       - run: gradle -p android assembleDebug --no-daemon
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk AsuraLie.apk
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk SinyalHilang-Android.apk
       - uses: actions/upload-artifact@v4
-        with: { name: AsuraLie, path: AsuraLie.apk }
-      - name: Terbitkan rilis
-        env:
+        with: { name: apk, path: SinyalHilang-Android.apk }
+  desktop:
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, flag: --win, file: SinyalHilang-Windows.zip }
+          - { os: macos-latest, flag: --mac, file: SinyalHilang-Mac.zip }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - shell: bash
+        run: |
+          mkdir -p desktop/app
+          cp -r index.html css js assets desktop/app/
+          cd desktop
+          npm install --no-audit --no-fund
+          npx electron-builder ${{ matrix.flag }} --publish never
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.file }}", path: "desktop/dist/${{ matrix.file }}" }
+  release:
+    needs: [web, apk, desktop]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v4.0.${{ github.run_number }}" AsuraLie.apk --title "ASURA LIE 4.0.${{ github.run_number }}" --notes "APK Android" --latest
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "v5.0.${{ github.run_number }}" out/* --title "SINYAL HILANG 5.0.${{ github.run_number }}" --notes "Android, Windows, Mac, dan Web (itch.io)" --latest

@@ -92,7 +92,7 @@ function weaponIcon(id) {
 }
 
 const Store = (() => {
-  const fresh = () => ({ coins:1000, owned:{ g9:1, ar7:1 }, load:['g9','ar7'], pity:0, height:300, lang:'id', music:true, sfx:true, unlocked:0, docs:{}, flags:{}, endings:{}, run:null });
+  const fresh = () => ({ diff:1, docs5:{}, unlocked5:0, endings5:{}, coins:1000, owned:{ g9:1, ar7:1 }, load:['g9','ar7'], pity:0, height:300, lang:'id', music:true, sfx:true, unlocked:0, docs:{}, flags:{}, endings:{}, run:null });
   let data = fresh();
   try { data = { ...data, ...JSON.parse(localStorage.getItem('asura_save') || '{}') }; } catch {}
   const save = () => { try { localStorage.setItem('asura_save', JSON.stringify(data)); } catch {} };

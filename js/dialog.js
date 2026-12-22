@@ -15,6 +15,11 @@ const Dialog = (() => {
     'Komando':        ['#ff7b6b','#222','#111','#181818','#141414','shadow'],
     'Nisa':           ['#ffb6d9','#e6b08c','#2a1a10',null,'#d9567f','long young'],
     'Lintang':        ['#c8b6ff','#d9a47e','#3b1d10',null,'#8fb8b0','long'],
+    'Pak Darto':      ['#e8c48a','#a87650','#c8c8c0',null,'#6a5a3a','old beard'],
+    'Suster Wulan':   ['#ffc7c7','#e0b292','#15100c','#eeeee8','#e4ecec','long cross'],
+    'Kopral Jaya':    ['#a9d27a','#c98e66','#17110c','#2c3a22','#3a4a30','young'],
+    'Dimas':          ['#b7d8ff','#d6b09a','#1a130d',null,'#9fb4c8','young'],
+    'Warga':          ['#d8cfae','#c08a62','#20160f',null,'#6a5a50',''],
   };
   const LOOK = {
     'Kapten Arya':{ col:[.5,.56,.34], face:'face1', gun:'ar7' }, 'Dr. Laras':{ col:[.94,.96,1], face:'face3', npc:'coat' },
@@ -22,6 +27,11 @@ const Dialog = (() => {
   };
   LOOK.Nisa = { col:[1,.5,.68], face:'face3', npc:'coat', scale:.62 };
   LOOK.Lintang = { col:[.66,.9,.84], face:'face3', npc:'coat', scale:.96 };
+  LOOK['Pak Darto'] = { col:[.5,.42,.28], face:'face2', npc:'coat' };
+  LOOK['Suster Wulan'] = { col:[.95,.98,.98], face:'face3', npc:'coat' };
+  LOOK['Kopral Jaya'] = { col:[.36,.46,.3], face:'face1' };
+  LOOK.Dimas = { col:[.62,.72,.86], face:'face1', npc:'coat' };
+  LOOK.Warga = { col:[.55,.45,.38], face:'face2', npc:'coat' };
   for (const m of SQUAD) LOOK[m.name] = { col:m.col, face:m.face, gun:m.gun };
   const faces = {};
   function portrait(who) {
@@ -58,48 +68,60 @@ const Dialog = (() => {
 
   const root = document.getElementById('dialog'), $ = s => root.querySelector(s);
   let lines = [], at = 0, shown = 0, timer = null, done = null, full = '';
-  let actors = [], horde = [], center = { x:0, z:0 }, fwd = 0, shot = null, heli = 0, boom = 0, speaker = null, saved = null;
+  let actors = [], horde = [], center = { x:0, z:0 }, fwd = 0, shot = null, boom = 0, speaker = null, saved = null, cabin = false, phone = false;
+  const REMOTE = ['Dr. Laras','Jenderal Surya','Pilot Garuda-2','Nisa','Komando','Lintang'];
 
   // ---------- panggung ----------
-  function setStage(squad, at) {
-    const info = World.info, p = at ? World.free(at.x - Math.sin(at.yaw)*3, at.z - Math.cos(at.yaw)*3) : World.free(info.start[0], info.start[1] - 3);
-    center = p; fwd = at ? at.yaw : info.start[2]; actors = []; horde = []; heli = 0; boom = 0; shot = null; saved = null; memory(false);
-    const extra = [];
-    ['Kapten Arya', ...squad, ...extra].forEach((name, i) => addActor(name, i));
+  function setStage(cast, at) {
+    const info = World.info, p = at ? World.free(at.x - Math.sin(at.yaw)*2.5, at.z - Math.cos(at.yaw)*2.5) : World.free(info.start[0], info.start[1] - 3);
+    cabin = World.key === 'kabin'; center = cabin ? { x:0, z:0 } : p; fwd = at ? at.yaw : info.start[2]; actors = []; horde = []; boom = 0; shot = null; saved = null; phone = false; memory(false);
+    ['Raka', ...cast.filter(n => n !== 'Raka')].forEach((name, i) => addActor(name, i));
   }
   function addActor(name, i = actors.length) {
     if (!LOOK[name] || actors.some(a => a.name === name)) return actors.find(a => a.name === name);
-    const side = i ? (i % 2 ? 1 : -1)*Math.ceil(i/2)*1.05 : 0, back = i ? (Math.ceil(i/2))*.45 : 0;
-    let x = center.x + side, z = center.z + back;
-    if (World.blocked(x, z, .35)) { const q = World.free(x, z); x = q.x; z = q.z; }
-    const a = { name, ...LOOK[name], x, z, yaw:Math.PI + side*-.12, walk:0, cine:1 };
+    let a;
+    if (cabin) { const s = i % 2 ? 1 : -1; a = { x:s*1.55, z:-3 + (i >> 1)*1.9, yaw:-s*1.5708, sit:1 }; }
+    else {
+      const side = i ? (i % 2 ? 1 : -1)*Math.ceil(i/2)*1.15 : 0, back = i ? (Math.ceil(i/2))*.4 : 0;
+      let x = center.x + side, z = center.z + back;
+      if (World.blocked(x, z, .35)) { const q = World.free(x, z); x = q.x; z = q.z; }
+      // masuk berjalan ke posisinya
+      a = { x, z:z + 1.4, tz:z, yaw:Math.PI + side*-.12 };
+      if (World.blocked(x, a.z, .35)) a.z = z;
+    }
+    Object.assign(a, { name, ...LOOK[name], walk:0, cine:1, home:a.yaw, head:0, scale:LOOK[name].scale }); if (cabin) a.gun = null;
     actors.push(a); return a;
   }
   const memory = on => R.canvas.classList.toggle('memory', on);
   function act(o) {
     if (!o) return;
     if (o.memory) { if (!saved) saved = { actors, horde }; actors = []; horde = []; o.memory.forEach((n, i) => addActor(n, i)); memory(true); speaker = actors.find(a => a.name === lines[at][0]) || null; }
-    if (o.now && saved) { ({ actors, horde } = saved); saved = null; memory(false); speaker = actors.find(a => a.name === lines[at][0]) || null; }
+    if (o.now && saved) { ({ actors, horde } = saved); saved = null; memory(false); speaker = actors.find(a => a.name === lines[at][0]) || actors[0]; }
     if (o.music) SFX.music(o.music);
-    if (o.enter) { const a = addActor(o.enter); if (a) { a.x = center.x; a.z = center.z - 2.2; if (World.blocked(a.x, a.z, .35)) { a.z = center.z - 1; } a.yaw = 0; a.enter = 1; } }
+    if (o.enter) { const a = addActor(o.enter); if (a) { a.x = center.x + .6; a.z = center.z - 3.4; a.tz = center.z - 1.6; if (World.blocked(a.x, a.z, .35)) a.z = a.tz; a.yaw = a.home = 0; speaker = a; } }
     for (const key of ['die','kneel']) if (o[key]) { const a = addActor(o[key]); if (a) { if (key === 'die') { a.dying = 0; SFX.music('farewell'); } else a.kneel = true; speaker = a; } }
     if (o.horde) for (let i = 0; i < o.horde; i++) {
       const q = World.free(center.x + (Math.random()-.5)*12, center.z - 7 - Math.random()*7);
       horde.push({ type:['walker','walker','runner','screamer','bomber','crawler'][i % 6], id:i+1, x:q.x, z:q.z, yaw:0, walk:i, cool:0, flash:0, slow:0 });
     }
     if (o.boom) { boom = 1; SFX.boom(.8); }
-    if (o.heli) { heli = .01; }
     if (o.stinger) SFX.stinger();
   }
 
   function line() {
     const l = lines[at], who = l[0];
     speaker = actors.find(a => a.name === who) || null;
-    if (speaker) speaker.enter = 0;
     shot = { t:0, side: at % 2 ? 1 : -1, type: at % 4 };
     act(l[3]);
+    // bicara jarak jauh: Raka mengangkat telepon satelit
+    const far = !saved && !speaker && REMOTE.includes(who);
+    phone = !saved && (far || (who === 'Raka' && phone));
+    if (far || (who === 'Raka' && phone)) speaker = actors.find(a => a.name === 'Raka') || null;
+    if (phone && far) SFX.tick();
+    for (const a of actors) a.phone = phone && a.name === 'Raka';
+    if (speaker) speaker.gesture = at % 4;
     full = T(l[1], l[2]);
-    $('img').src = portrait(who); const name = $('b'); name.textContent = nameOf(who); name.style.color = color(who);
+    $('img').src = portrait(who); const name = $('b'); name.textContent = (phone && who !== 'Raka' ? '📡 ' : '') + nameOf(who); name.style.color = color(who);
     $('small').textContent = `${at+1}/${lines.length} · ${T('ketuk untuk lanjut','tap to continue')}`;
     const out = $('p'), voice = 300 + [...who].reduce((s, ch) => s + ch.charCodeAt(0), 0) % 500;
     shown = 0; out.textContent = ''; clearInterval(timer);
@@ -128,46 +150,54 @@ const Dialog = (() => {
 
   // ---------- render adegan ----------
   let last = 0;
+  const turn = (a, to, k) => { let d = to - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return d*k; };
   function render(time, env) {
     const dt = Math.min(.05, Math.max(0, time - last)); last = time;
     if (shot) shot.t += dt;
     R.begin(); World.drawDynamic(time);
     for (const a of actors) {
       if (a.dying !== undefined) { a.dying = Math.min(1, a.dying + dt*.55); a.fall = a.dying; }
-      if (a.enter) { a.walk += dt*5; a.z = Math.min(center.z - 1.2, a.z + dt*.35); }
-      a.talk = a === speaker && !!timer && a.fall === undefined;
+      const moving = a.tz !== undefined && Math.abs(a.z - a.tz) > .05 && a.fall === undefined;
+      if (moving) { a.z += Math.sign(a.tz - a.z)*Math.min(Math.abs(a.tz - a.z), dt*.9); a.walk += dt*6; } else a.walk = 0;
+      // semua menoleh ke pembicara
+      let head = 0;
+      if (speaker && speaker !== a && a.fall === undefined) { let d = Math.atan2(speaker.x - a.x, speaker.z - a.z) - a.yaw; head = Math.max(-.9, Math.min(.9, Math.atan2(Math.sin(d), Math.cos(d)))); if (!a.sit) a.yaw += turn(a.yaw, Math.atan2(speaker.x - a.x, speaker.z - a.z), dt*.7); }
+      else if (!a.sit) a.yaw += turn(a.yaw, a.home, dt*1.5);
+      a.head += (head - a.head)*Math.min(1, dt*5);
+      a.talk = a === speaker && !!timer && a.fall === undefined && !a.phone;
       drawSoldier(a, time);
+      if (a.name === 'Raka' && a.phone && speaker === a) R.box(a.x, 2.35 + Math.sin(time*4)*.05, a.z, .12, .12, .12, [.3,1,.5], 0, 1);
     }
     for (const z of horde) {
       if (Math.hypot(z.x - center.x, z.z - center.z) > 3.5) { const d = Math.hypot(center.x - z.x, center.z - z.z); World.move(z, (center.x - z.x)/d*dt*1.3, (center.z - z.z)/d*dt*1.3, .35); z.walk += dt*5; }
       z.yaw = Math.atan2(center.x - z.x, center.z - z.z); drawZombie(z, time);
     }
-    if (heli) { heli += dt; Game.drawHeli(center.x + 5, 3.4 + Math.min(7, heli*1.2), center.z - 6, time); if (Math.random() < dt*9) SFX.heli(.7); }
 
     // kamera: dekat pada pembicara, lebar untuk narator
     let pos, look;
     const k = shot ? shot.t : 0, f = speaker;
     if (f) {
-      // variasi bidikan: medium, close-up, sudut rendah, dolly menyamping
       const dying = f.dying !== undefined, ty = dying ? 0 : shot.type, s = f.scale || 1;
       const d = dying ? 2.6 - Math.min(.8, k*.14) : [2.2, 1.35, 2.4, 2.8][ty] - Math.min(.45, k*.07);
       let yaw = f.yaw + shot.side*([.42, .25, .6, 1.0 - Math.min(.7, k*.1)][ty] + k*.02);
       const free = World.ray(f.x, 1.6, f.z, Math.sin(yaw), 0, Math.cos(yaw), d);
-      const h = dying ? 1.1 + Math.min(.9, k*.12) : f.kneel ? 1.3 : [1.7, 1.62, .9, 1.85][ty];
+      const h = (dying ? 1.1 + Math.min(.9, k*.12) : f.kneel || f.sit ? 1.3 : [1.7, 1.62, .9, 1.85][ty]);
       pos = [f.x + Math.sin(yaw)*Math.max(.7, free - .2), h*s, f.z + Math.cos(yaw)*Math.max(.7, free - .2)];
-      look = [f.x, (dying ? .5 : f.kneel ? 1.05 : ty === 1 ? 1.62 : 1.45)*s, f.z];
+      look = [f.x, (dying ? .5 : f.kneel || f.sit ? 1.08 : ty === 1 ? 1.62 : 1.45)*s, f.z];
     } else {
-      const yaw = fwd + shot?.side*.7 + Math.sin(time*.13)*.5, r = 7.5 - Math.min(1.5, k*.25);
+      const yaw = cabin ? Math.sin(time*.2)*.15 : fwd + (shot?.side || 1)*.7 + Math.sin(time*.13)*.5, r = cabin ? 5 - Math.min(1.5, k*.25) : 7.5 - Math.min(1.5, k*.25);
       const free = World.ray(center.x, 2.4, center.z, Math.sin(yaw), 0, Math.cos(yaw), r);
-      pos = [center.x + Math.sin(yaw)*Math.max(1.5, free - .3), World.info.indoor ? 3 : 3.6 - Math.min(1, k*.15), center.z + Math.cos(yaw)*Math.max(1.5, free - .3)];
+      pos = [center.x + Math.sin(yaw)*Math.max(1.5, free - .3), cabin ? 2.2 : World.info.indoor ? 3 : 3.6 - Math.min(1, k*.15), center.z + Math.cos(yaw)*Math.max(1.5, free - .3)];
       look = [center.x, 1.1, center.z - 1.5];
     }
+    if (cabin) pos[0] = Math.max(-1.9, Math.min(1.9, pos[0]));
     const dx = look[0]-pos[0], dy = look[1]-pos[1], dz = look[2]-pos[2];
     boom = Math.max(0, boom - dt);
-    const cam = { x:pos[0] + (Math.random()-.5)*boom*.3, y:pos[1] + (Math.random()-.5)*boom*.2, z:pos[2], yaw:Math.atan2(-dx, -dz), pitch:Math.atan2(dy, Math.hypot(dx, dz)) - .1, fov:1 };
+    const sh = boom*.3 + (cabin ? .03 : 0);
+    const cam = { x:pos[0] + (Math.random()-.5)*sh, y:pos[1] + (Math.random()-.5)*sh*.7, z:pos[2], yaw:Math.atan2(-dx, -dz), pitch:Math.atan2(dy, Math.hypot(dx, dz)) - .1, fov:1 };
     World.sky(cam, env);
     const lights = World.nearLights(cam, time, 6);
-    lights.unshift({ x:center.x, y:3.2, z:center.z - 2, r:9, c:[.55,.5,.45] });
+    lights.unshift({ x:center.x, y:cabin ? 2.4 : 3.2, z:center.z - (cabin ? 0 : 2), r:9, c:[.55,.5,.45] }, { x:center.x, y:2.6, z:center.z + 2, r:8, c:[.45,.45,.55] });
     if (boom > .4) lights.unshift({ x:center.x, y:2, z:center.z - 5, r:20, c:[2.5,1.4,.5] });
     R.draw(cam, { ...env, flash:env.flash*.5 }, lights);
   }
@@ -177,5 +207,5 @@ const Dialog = (() => {
     if (!done) return;
     if (e.code === 'Escape') finish(); else if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); next(); }
   });
-  return { play, portrait, color, setStage, render, get open() { return !!done; } };
+  return { play, portrait, color, setStage, render, look: n => LOOK[n], get open() { return !!done; } };
 })();

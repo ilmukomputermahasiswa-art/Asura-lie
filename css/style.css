@@ -87,3 +87,21 @@ body.zombie .bandage,body.zombie .pill{display:none}
 #gl.nv{filter:grayscale(1) sepia(1) hue-rotate(58deg) saturate(3.2) brightness(1.15) contrast(1.15)}
 #rec{position:absolute;inset:6px;border:1px solid #9f95;font:700 12px monospace;color:#cfc}
 #rec span{position:absolute;left:50%;bottom:52px;transform:translateX(-50%)}
+.jump{right:96px;bottom:236px}.order{display:none}
+body:not(.survival):not(.zombie) .nade{display:none}
+#squad{color:#d99}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none}
+#hud.hidden~#fade{display:none}
+#splash{position:fixed;inset:0;z-index:9;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:14px;animation:fade 1.2s}
+#splash .dev{font-size:clamp(34px,10vw,58px);font-weight:900;letter-spacing:8px;color:#fff;text-shadow:3px 0 #c22,-3px 0 #2aa}
+#splash span{font-size:11px;letter-spacing:3px;color:#777}
+#splash h1{margin:6px 0;font-size:clamp(24px,7vw,42px)}
+#splash .hs{font-size:40px}
+#splash p{color:#ddd;font-weight:700;letter-spacing:1px;margin:0}
+#splash .bar{width:min(320px,70vw);height:5px;background:#222;margin-top:12px}
+#splash .bar i{display:block;height:100%;width:0;background:#c22}
+#splash.ready small{animation:blink 1s infinite;color:#fff}
+@keyframes blink{50%{opacity:.2}}
+#cine{position:fixed;inset:0;border-top:9vh solid #000;border-bottom:13vh solid #000}
+#cine p{position:absolute;bottom:-10vh;left:0;right:0;text-align:center;font-size:15px;color:#eee;margin:0;padding:0 8px}
+#cine button{position:absolute;right:10px;top:-7.5vh;padding:5px 12px;background:#1b1213;border:1px solid #6b2a26;color:#eee;font-weight:700;border-radius:4px}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>ASURA LIE — Zombie Survival 3D</title>
+<title>SINYAL HILANG — Survival Horror 3D</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -27,7 +27,7 @@
     <button data-k="use" class="t use">PAKAI</button>
     <button data-k="grenade" class="t nade">GRANAT</button>
     <button data-k="swap" class="t swap">GANTI</button>
-    <button data-k="order" class="t order">REGU</button>
+    <button data-k="jump" class="t jump">LOMPAT</button>
     <button data-k="aim" class="t aim">BIDIK</button>
     <button data-k="bandage" class="t bandage">PERBAN</button>
     <button data-k="pill" class="t pill">OBAT</button>
@@ -36,7 +36,10 @@
     <button data-k="pause" class="t pause">II</button>
   </div>
 </div>
-<div id="screen"></div>
+<div id="fade"></div>
+<div id="screen" class="hidden"></div>
+<div id="splash"><div class="dev">meoww</div><span>mempersembahkan · presents</span><h1>SINYAL HILANG</h1><div class="hs">🎧</div><p></p><div class="bar"><i></i></div><small>LOADING...</small></div>
+<div id="cine" class="hidden"><p></p><button>LEWATI ⏭</button></div>
 <div id="dialog" class="hidden"><h3></h3><button>LEWATI ⏭</button><div class="box"><img alt=""><div><b></b><p></p><small></small></div></div></div>
 <script src="js/renderer.js"></script>
 <script src="js/weapons.js"></script>
@@ -44,10 +47,11 @@
 <script src="js/textures.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/story.js"></script>
-<script src="js/scenes.js"></script>
 <script src="js/world.js"></script>
 <script src="js/entities.js"></script>
+<script src="js/monsters.js"></script>
 <script src="js/dialog.js"></script>
+<script src="js/cine.js"></script>
 <script src="js/game.js"></script>
 <script src="js/ui.js"></script>
 </body>

@@ -1,7 +1,7 @@
 'use strict';
 /* Semua musik dan suara disintesis dengan WebAudio, tanpa file. */
 const SFX = (() => {
-  let ac, noise, sfxBus, musBus, verb, timer, mood = 'menu', step = 0, nextAt = 0;
+  let ac, noise, sfxBus, musBus, verb, gore, timer, mood = 'menu', step = 0, nextAt = 0, wx = null, wxNodes = [];
   function init() {
     if (ac) { ac.resume(); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
@@ -14,9 +14,13 @@ const SFX = (() => {
     verb = ac.createConvolver(); const len = ac.sampleRate*2.6 | 0, ir = ac.createBuffer(2, len, ac.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const v = ir.getChannelData(ch); for (let i = 0; i < len; i++) v[i] = (Math.random()*2-1)*Math.pow(1 - i/len, 3); }
     verb.buffer = ir; const vg = ac.createGain(); vg.gain.value = .5; verb.connect(vg); vg.connect(musBus);
-    nextAt = ac.currentTime + .1; timer = setInterval(schedule, 60);
+    // jalur suara monster: distorsi kasar + gema lorong
+    gore = ac.createWaveShaper(); const curve = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i/512 - 1; curve[i] = Math.tanh(x*3.2); }
+    gore.curve = curve; const gg = ac.createGain(); gg.gain.value = .9; gore.connect(gg); gg.connect(sfxBus);
+    const sv = ac.createGain(); sv.gain.value = .5; gg.connect(sv); const sverb = ac.createConvolver(); sverb.buffer = ir; sv.connect(sverb); sverb.connect(sfxBus);
+    nextAt = ac.currentTime + .1; timer = setInterval(schedule, 60); if (wx) weather(...wx);
   }
-  function volumes() { if (!ac) return; sfxBus.gain.value = Store.data.sfx === false ? 0 : 1; musBus.gain.value = Store.data.music === false ? 0 : .55; }
+  function volumes() { if (!ac) return; sfxBus.gain.value = Store.data.sfx === false ? 0 : 1; musBus.gain.value = Store.data.music === false ? 0 : .42; }
   const out = (pan, bus) => { if (!pan || !ac.createStereoPanner) return bus; const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); p.connect(bus); return p; };
   function gainEnv(t, vol, attack, dur, dest) {
     const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack);
@@ -40,12 +44,31 @@ const SFX = (() => {
     if (o.wet) { const w = ac.createGain(); w.gain.value = o.wet; g.connect(w); w.connect(verb); }
     s.connect(f); f.connect(g); s.start(t, Math.random()); s.stop(t + dur + .02);
   }
-  // suara zombie: pita suara serak melewati filter "mulut" + napas
+  // suara zombie: geraman serak berlapis + sub-bass + desis basah, lewat distorsi
   function voice(vol, pan, base, dur, formant) {
-    const r = .85 + Math.random()*.35;
-    tone('sawtooth', base*r, base*r*.6, vol, dur, { pan, ftype:'bandpass', hz:formant*r, q:4, vib:11 + Math.random()*9, attack:.06 });
-    tone('square', base*r*.5, base*r*.35, vol*.5, dur, { pan, hz:300, attack:.08 });
-    hiss(vol*.35, dur*.8, formant*2, { pan, ftype:'bandpass', q:2, attack:.1 });
+    if (!ac) return;
+    const r = .8 + Math.random()*.4, bus = gore;
+    for (const [type, mul, v, f, q] of [['sawtooth',1,1,formant,3], ['sawtooth',1.02,.8,formant*2.3,5], ['square',.5,.7,260,1], ['sine',.25,1,200,1]])
+      tone(type, base*mul*r, base*mul*r*.55, vol*v, dur, { pan, bus, ftype: q > 1 ? 'bandpass' : 'lowpass', hz:f*r, q, vib:14 + Math.random()*18, depth:.2, attack:.05 });
+    hiss(vol*.7, dur*.9, formant*2.6, { pan, bus, ftype:'bandpass', q:1.5, attack:.08 });
+  }
+  // cuaca: derau hujan berkelanjutan + angin yang naik turun
+  function weather(kind, indoor) {
+    wx = [kind, indoor];
+    if (!ac) return;
+    for (const n of wxNodes) try { n.stop(); } catch {} wxNodes = [];
+    if (!kind) return;
+    const loop = (type, hz, q, vol, lfo, depth) => {
+      const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      s.buffer = noise; s.loop = true; f.type = type; f.frequency.value = hz; f.Q.value = q; g.gain.value = vol;
+      s.connect(f); f.connect(g); g.connect(sfxBus); s.start(); wxNodes.push(s);
+      if (lfo) { const o = ac.createOscillator(), og = ac.createGain(); o.frequency.value = lfo; og.gain.value = depth; o.connect(og); og.connect(f.frequency); o.start(); wxNodes.push(o); }
+    };
+    const k = indoor ? .35 : 1, cut = indoor ? .3 : 1;
+    if (kind === 'malam') { loop('bandpass', 320*cut, 3, .05*k, .09, 140); return; }
+    const storm = kind === 'badai';
+    loop('highpass', 2600*cut, .5, (storm ? .085 : .06)*k); loop('lowpass', 1100*cut, .5, (storm ? .14 : .08)*k);
+    loop('bandpass', 420, 2.5, (storm ? .22 : .07)*k, storm ? .17 : .07, storm ? 260 : 120);
   }
 
   // ---------- musik orkestra sinematik (komposisi asli) ----------
@@ -99,13 +122,22 @@ const SFX = (() => {
       hiss((big ? .5 : .28)*v, big ? .34 : .12, big ? 1500 : 2800, { pan }); tone('square', big ? 110 : 170, 35, (big ? .22 : .12)*v, big ? .2 : .08, { pan });
     },
     reload: () => { tone('square', 500, 300, .06, .06); setTimeout(() => tone('square', 700, 500, .06, .06), 250); },
-    groan: (v, pan) => voice(.2*v, pan, 85, .9 + Math.random()*.7, 520),
-    snarl: (v, pan) => voice(.26*v, pan, 140, .35, 900),
-    die: (v, pan) => { voice(.2*v, pan, 70, .6, 360); hiss(.14*v, .25, 700, { pan }); },
-    scream: (v, pan) => { tone('sawtooth', 1100, 420, .14*v, .9, { pan, hz:3000, vib:22 }); tone('square', 760, 300, .08*v, .8, { pan, vib:17 }); },
-    roar: (v, pan) => { voice(.45*v, pan, 55, 1.6, 300); tone('sawtooth', 160, 40, .3*v, 1.5, { pan, vib:7 }); },
+    weather,
+    thunder: v => { hiss(.9*v, .25, 5000); hiss(1*v, 2.8, 260, { attack:.05, wet:1 }); tone('sine', 60, 24, .8*v, 2.2); },
+    groan: (v, pan) => voice(.55*v, pan, 80, 1 + Math.random()*.8, 520),
+    snarl: (v, pan) => voice(.7*v, pan, 135, .45, 950),
+    die: (v, pan) => { voice(.55*v, pan, 65, .8, 360); hiss(.3*v, .3, 700, { pan }); },
+    scream: (v, pan) => { for (const [a, b] of [[1150,420],[1220,380],[760,300]]) tone('sawtooth', a, b, .2*v, 1.1, { pan, bus:gore, hz:3200, vib:24 }); hiss(.25*v, .9, 3000, { pan, ftype:'bandpass' }); },
+    roar: (v, pan) => { voice(.95*v, pan, 52, 1.9, 300); tone('sawtooth', 170, 38, .55*v, 1.7, { pan, bus:gore, vib:8 }); },
+    moan: (v, pan) => { tone('sine', 190, 95, .5*v, 2.6, { pan, bus:gore, vib:3.5, depth:.18, attack:.6 }); voice(.3*v, pan, 45, 2.2, 240); },
+    clicks: (v, pan) => { for (let i = 0; i < 11; i++) setTimeout(() => { hiss(.55*v, .03, 2200 + Math.random()*2500, { pan, ftype:'bandpass', q:9 }); tone('square', 700 + Math.random()*500, 200, .12*v, .04, { pan, bus:gore }); }, i*55 + Math.random()*30); },
+    sob: (v, pan) => { for (let i = 0; i < 4; i++) setTimeout(() => tone('triangle', 660 - i*40, 430, .3*v, .42, { pan, bus:gore, vib:7, depth:.05, attack:.08 }), i*430); },
+    gurgle: (v, pan) => { for (let i = 0; i < 8; i++) setTimeout(() => { tone('sawtooth', 90 + Math.random()*130, 45, .4*v, .14, { pan, bus:gore, ftype:'bandpass', hz:380, q:6 }); hiss(.2*v, .08, 900, { pan }); }, i*90); },
     step: (v, pan) => hiss(.07*v, .07, 500, { pan }),
     boom: v => { hiss(.65*v, .8, 700); tone('sine', 90, 30, .55*v, .55); },
+    engine: () => { tone('sawtooth', 62, 55, .22, .16, { hz:320 }); hiss(.08, .12, 400); },
+    punch: () => hiss(.16, .12, 1400, { ftype:'bandpass', q:.8, attack:.05 }),
+    thud: () => { tone('sine', 130, 50, .5, .16); hiss(.25, .08, 800); },
     hurt: () => tone('triangle', 220, 80, .22, .2),
     stinger: () => { for (const f of [233, 247, 466, 494]) tone('sawtooth', f*2, f, .1, 1.1, { hz:4000, attack:.01 }); hiss(.3, .5, 3000); },
     door: () => { tone('sawtooth', 90, 60, .14, .7, { hz:500, vib:14 }); hiss(.12, .5, 900); },

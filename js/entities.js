@@ -16,7 +16,7 @@ const ZTYPES = {
   marksman:{ name:'Penembak Jitu',  hp:80,   spd:2.3,dmg:24, s:1,    skin:[1,.9,.84],    cloth:[.36,.3,.22], eye:[1,0,0],    pts:200, human:1, gun:'elang', range:28, burst:1, rest:3.4 },
 };
 const SQUAD = [
-  { name:'Raka', role:'Penyerbu',  gun:'ar7',    dmg:30, rate:.22, range:24, hp:150, col:[.46,.62,.34], face:'face1' },
+  { name:'Raka', role:'Penyerbu',  gun:'g9',     dmg:30, rate:.22, range:24, hp:150, col:[.46,.62,.34], face:'face1' },
   { name:'Dewi', role:'Runduk',    gun:'elang',  dmg:130,rate:1.3, range:40, hp:120, col:[.4,.5,.62],   face:'face3' },
   { name:'Bima', role:'Berat',     gun:'badak',  dmg:24, rate:.13, range:20, hp:240, col:[.66,.58,.36], face:'face2' },
   { name:'Sari', role:'Medis',     gun:'mpkilat',dmg:22, rate:.32, range:18, hp:140, col:[.86,.86,.82], face:'face3' },
@@ -102,10 +102,11 @@ function drawSoldier(b, time) {
   if (fall) { R.translate(0, .18*fall - (b.sink || 0), .4*fall); R.rotX(-1.52*fall*fall); }
   const still = fall > 0 || b.kneel, sw = still ? 0 : Math.sin(b.walk || 0)*.5;
   if (b.kneel) R.translate(0, -.38, 0);
+  if (b.sit) R.translate(0, -.34, 0);
   const breathe = Math.sin(time*2 + (b.x || 0))*.012;
-  for (const x of [-1,1]) limb(x*.13, .9, 0, b.kneel ? (x < 0 ? -1.5 : .15) : -sw*x, () => {
+  for (const x of [-1,1]) limb(x*.13, .9, 0, b.kneel ? (x < 0 ? -1.5 : .15) : b.sit ? -1.5 : -sw*x, () => {
     R.box(0, -.21, 0, .2, .46, .23, col, TX.camo, 0, { tx:1.1 });
-    limb(0, -.43, 0, b.kneel ? 1.5 : fall ? 0 : Math.max(0, Math.sin((b.walk || 0) + x*1.6))*.65, () => { R.box(0, -.19, 0, .16, .4, .18, col, TX.camo, 0, { tx:1.12 }); R.box(0, -.42, .05, .19, .13, .3, dark, TX.cloth); });
+    limb(0, -.43, 0, b.kneel || b.sit ? 1.5 : fall ? 0 : Math.max(0, Math.sin((b.walk || 0) + x*1.6))*.65, () => { R.box(0, -.19, 0, .16, .4, .18, col, TX.camo, 0, { tx:1.12 }); R.box(0, -.42, .05, .19, .13, .3, dark, TX.cloth); });
   });
   R.push(); R.translate(0, .9 + breathe, 0); R.rotX(b.kneel ? .2 : .06);
   R.box(0, .05, 0, .38, .16, .25, dark, TX.cloth);
@@ -115,8 +116,9 @@ function drawSoldier(b, time) {
     R.box(0, .38, -.21, .36, .42, .18, b.enemy ? [.25,.25,.27] : [.5,.5,.36], TX.sandbag, 0, { tx:.9 });
   } else R.box(0, .1, .02, .42, .5, .3, col, TX.cloth, 0, { tx:.9 });
   if (b.name === 'Sari') { R.box(0, .42, -.305, .17, .06, .01, [1,.1,.1], 0, .5); R.box(0, .42, -.306, .06, .17, .01, [1,.1,.1], 0, .5); }
-  limb(0, .68, 0, fall ? 0 : b.talk ? Math.sin(time*9)*.07 : b.kneel ? .35 : 0, () => {
-    if (b.talk) R.rotY(Math.sin(time*2.3)*.15);
+  limb(0, .68, 0, fall ? 0 : b.talk ? Math.sin(time*9)*.07 : b.kneel ? .35 : b.phone ? .08 : Math.sin(time*.9 + (b.x || 0)*3)*.05, () => {
+    if (!fall) R.rotY((b.head || 0) + (b.talk ? Math.sin(time*2.3)*.15 : Math.sin(time*.6 + (b.z || 0)*2)*.12));
+    if (b.phone) R.rotZ(-.14);
     R.cyl(0, 0, 0, .085, .08, .14, 6, 1, [.95,.72,.56], TX.cloth);
     R.box(0, .17, .005, .27, .3, .27, skin, TX.cloth, 0, { front: TX[b.face], tx:.9, tz:.9 });
     if (npc === 'coat') { R.box(0, .3, -.04, .3, .13, .28, [.3,.2,.14], TX.cloth, 0, { tx:.8 }); R.box(0, .12, -.15, .26, .3, .08, [.3,.2,.14], TX.cloth); }
@@ -124,20 +126,23 @@ function drawSoldier(b, time) {
     else { R.cyl(0, .32, -.005, .19, .1, .13, 10, 1, b.enemy ? [.2,.2,.22] : col, TX.camo); R.cyl(0, .265, -.005, .2, .2, .025, 10, 1, dark, TX.cloth); }
     if (b.enemy) R.box(0, .13, .145, .24, .1, .03, [.14,.14,.15], TX.metal), R.box(.06, .19, .15, .05, .025, .01, [1,.15,.1], 0, 1), R.box(-.06, .19, .15, .05, .025, .01, [1,.15,.1], 0, 1);
   });
-  const hasGun = b.gun && !fall;
-  for (const x of [-1,1]) limb(x*.3, .56, 0, hasGun ? -.55 : fall ? -.2 : b.talk && x > 0 ? -.5 - Math.sin(time*4)*.3 : -sw*-x*.6, () => {
-    R.rotZ(-x*(hasGun ? .18 : -.06));
+  const hasGun = b.gun && !fall && !b.phone;
+  const g = b.talk && !b.phone ? b.gesture | 0 : -1, wave = Math.sin(time*4);
+  for (const x of [-1,1]) {
+    const ear = b.phone && x > 0, both = g === 2, one = (g === 0 || g === 1 || g === 3) && x > 0;
+    const sh = ear ? -1.05 : hasGun ? -.55 : fall ? -.2 : both ? -.45 - wave*.2 : one ? (g === 1 ? -1.35 : -.5 - wave*.3) : b.sit ? -.3 : -sw*-x*.6;
+    const el = ear ? -2.2 : hasGun ? -.95 : both ? -.9 : one ? (g === 1 ? -.15 : g === 3 ? -1.6 : -.7) : b.sit ? -.9 : -.12;
+    limb(x*.3, .56, 0, sh, () => {
+    R.rotZ(-x*(ear ? -.12 : hasGun ? .18 : both ? -.22 : -.06));
     R.box(0, -.15, 0, .14, .34, .15, col, TX.camo);
-    limb(0, -.3, 0, hasGun ? -.95 : b.talk && x > 0 ? -.7 : -.12, () => { R.box(0, -.13, 0, .11, .28, .11, col, TX.camo); R.box(0, -.3, 0, .1, .11, .09, dark, TX.cloth); });
+    limb(0, -.3, 0, el, () => { R.box(0, -.13, 0, .11, .28, .11, col, TX.camo); R.box(0, -.3, 0, .1, .11, .09, dark, TX.cloth);
+      if (ear) { R.box(0, -.36, .05, .09, .2, .07, [.12,.14,.12], TX.metal); R.box(0, -.52, .05, .035, .18, .035, [.1,.1,.1]); R.box(0, -.33, .09, .05, .04, .008, [.3,1,.4], 0, 1); }
+    });
     if (b.enemy) R.box(0, -.08, 0, .155, .1, .165, [.8,.1,.08], TX.cloth);
-  });
+    });
+  }
   if (hasGun) { R.push(); R.translate(.12, .32, .32 - (b.fx > 0 ? .06 : 0)); R.rotY(Math.PI); R.scale(1.15); drawWeapon(b.gun);
     if (b.fx > 0) { const m = weaponModel(b.gun).muzzle; R.panel(0, .01, m - .05, .3, .3, [1,1,1], TX.fire, 1); R.rotY(Math.PI/2); R.panel(-m + .05, .01, 0, .34, .2, [1,1,1], TX.fire, 1); }
     R.pop(); }
   R.pop(); R.pop();
-  if (b.enemy || b.cine) return;
-  R.push(); R.translate(b.x, b.down ? 1.3 : 2.3, b.z); R.rotY(time*2);
-  if (b.down) { R.box(0,0,0,.14,.46,.14,[1,.1,.1],0,1); R.box(0,0,0,.46,.14,.14,[1,.1,.1],0,1); }
-  else R.box(0,0,0,.09,.09,.09,[.3,1,.5],0,1);
-  R.pop();
 }

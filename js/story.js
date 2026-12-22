@@ -1,326 +1,192 @@
 'use strict';
-/* CERITA 16 BAB. Baris dialog: [siapa, Indonesia, Inggris, aksi-adegan?]
-   aksi: die/kneel/enter:'Nama', horde:n, boom:1, heli:1, stinger:1
-   misi: kill | hunt (tentara) | collect | gen | goto | hold (bertahan di titik) | survive | boss */
-const FULL = ['Raka','Dewi','Bima','Sari','Jaka'];
-const S_ = (type, n, id, en, say, more) => ({ type, n, text:[id, en], say, ...more });
+/* SINYAL HILANG — 8 bab. Baris: [siapa, Indonesia, Inggris, aksi?]
+   aksi adegan: die/kneel/enter:'Nama', horde:n, boom:1, stinger:1, music
+   misi: collect | gen | talk | loot | door | goto | escape | hide | kill | hunt | survive | hold | boss */
+const S_ = (type, n, id, en, more) => ({ type, n, text:[id, en], ...more });
+const NPC = (name, lines, give) => ({ name, lines, give });
 
 const CHAPTERS = [
-{ title:['Hujan di Atas Kebohongan','Rain Over Lies'], map:'kota', env:'malam', squad:FULL, doc:1,
+{ title:['Jatuh','The Fall'], map:'hutan', env:'gelap', weather:'badai', guns:[], doc:1, ride:'heli',
+  pre:{ map:'kabin', env:'gelap', squad:['Kapten Arya','Dewi','Bima','Sari','Jaka'], lines:[
+    ['Narator','Republik Varuna. Tengah malam. Sebuah helikopter tanpa nomor menembus badai.','Republic of Varuna. Midnight. An unmarked helicopter cuts through the storm.'],
+    ['Kapten Arya','Dengar. Sasaran kita sel teroris di Kalamaya. Distrik sudah dikosongkan.','Listen. Our target is a terror cell in Kalamaya. The district is evacuated.'],
+    ['Bima','Habis ini aku mau buka warung nasi goreng. Serius.','After this I\'m opening a fried rice stall. I mean it.'],
+    ['Dewi','Adikku, Lintang, tinggal di sana. Sudah tiga minggu teleponnya mati.','My sister Lintang lives there. Her phone has been dead for three weeks.'],
+    ['Sari','Raka, itu gambar siapa?','Raka, whose drawing is that?'],
+    ['Raka','Nisa. Anakku. Katanya ini aku... naik helikopter.','Nisa. My daughter. She says that\'s me... in a helicopter.'],
+    ['Jaka','Kap, kenapa pilotnya memakai parasut?','Cap, why is the pilot wearing a parachute?',{stinger:1}],
+    ['Kapten Arya','PEGANGAN!','HOLD ON!',{boom:1}]] },
+  cine:'crash',
   intro:[
-    ['Narator','Republik Varuna, pukul 23.40. Hujan baru berhenti di distrik Kalamaya.','Republic of Varuna, 11:40 PM. The rain has just stopped over Kalamaya district.'],
-    ['Narator','Enam prajurit terbaik negeri ini diturunkan dari helikopter tanpa nomor. Sandi mereka: TIM ASURA.','Six of the nation\'s finest are dropped from an unmarked helicopter. Codename: ASURA TEAM.',{heli:1}],
-    ['Komando','Asura, sasaran kalian sel teroris bersenjata. Distrik sudah dikosongkan. Tembak apa pun yang bergerak.','Asura, your target is an armed terror cell. The district is evacuated. Shoot anything that moves.'],
-    ['Kapten Arya','Apa pun? Komando, ulangi aturan pelibatan.','Anything? Command, repeat the rules of engagement.'],
-    ['Komando','Kamu dengar saya, Kapten. Jangan ulangi kesalahanmu di Sagara.','You heard me, Captain. Don\'t repeat your mistake at Sagara.'],
-    ['Bima','Ramah sekali. Belum apa-apa sudah diungkit.','Lovely. Not even started and he brings that up.'],
-    ['Jaka','Kalau distriknya kosong... kenapa lampu rumah itu masih menyala?','If the district is empty... why is that house still lit?'],
-    ['Dewi','Adik saya, Lintang, tinggal di sini. Sudah tiga minggu teleponnya mati. Katanya banjir.','My sister Lintang lives here. Her phone has been dead for three weeks. They said it was a flood.'],
-    ['Sari','Di sini tidak ada bekas banjir, Dewi. Yang ada bekas darah.','There was no flood here, Dewi. Only blood.'],
-    ['Raka','Kapten, helikopternya pergi! Mereka tidak menunggu!','Captain, the chopper is leaving! They\'re not waiting!',{heli:1}],
-    ['Jaka','Itu... orang? Jalannya patah-patah.','Is that... a person? It walks all wrong.',{horde:5,stinger:1}],
-    ['Kapten Arya','Berhenti! Angkat tangan! ...Berhenti atau kami tembak!','Halt! Hands up! ...Stop or we fire!'],
-    ['Bima','Dia sudah tidak punya rahang, Kap. Saya rasa dia tidak peduli.','He has no jaw, Cap. I don\'t think he cares.']],
+    ['Raka','...Kapten? Bima? Siapa saja... jawab.','...Captain? Bima? Anyone... answer me.',{die:'Bima'}],
+    ['Kapten Arya','Raka... pilot itu... melompat. Kita dijatuhkan.','Raka... the pilot... jumped. They dropped us.',{kneel:'Kapten Arya'}],
+    ['Dewi','Kalau kamu ketemu Lintang... kasih ini. Kalung tentaraku.','If you find Lintang... give her this. My dog tag.',{die:'Dewi',music:'farewell'}],
+    ['Kapten Arya','Telepon satelitku... ambil. Jangan percaya Komando. Pulanglah ke anakmu.','My satellite phone... take it. Don\'t trust Command. Go home to your girl.',{die:'Kapten Arya'}],
+    ['Narator','Lima orang tidak akan pulang. Raka sendirian. Dan sesuatu di hutan mendengar ledakan itu.','Five will never go home. Raka is alone. And something in the forest heard the blast.',{stinger:1}]],
   stages:[
-    S_('kill',25,'Bertahan dan bunuh zombie','Survive and kill zombies',[['Sari','Seragam mereka... sebagian tentara Varuna. Orang kita sendiri.','Their uniforms... some are Varuna soldiers. Our own people.'],['Dewi','Tembak kepalanya! Badan saja tidak cukup!','Aim for the head! Body shots aren\'t enough!']]),
-    S_('goto',1,'Cari sinyal radio di tanda biru','Find the radio signal at the blue marker',[['Raka','Frekuensi kita diputus dari pusat. Saya butuh titik yang tinggi.','They cut our frequency from HQ. I need a better spot.']]),
-    S_('survive',70,'Lindungi Raka selagi memindai sinyal','Cover Raka while he scans',[['Jaka','Mereka datang dari mana-mana!','They\'re coming from everywhere!'],['Kapten Arya','Rapatkan barisan. Tidak ada yang ditinggal.','Close ranks. Nobody gets left behind.']])],
+    S_('collect',1,'Ambil telepon satelit Kapten Arya','Take Captain Arya\'s satellite phone', { item:'phone', near:1 }),
+    S_('loot',1,'Cari senjata di mayat prajurit','Find a weapon on a dead soldier', { gun:'g9', say:[['Dr. Laras','...halo? Ini frekuensi Arya? Saya dokter Laras. Dengar baik-baik: jangan berteriak.','...hello? Is this Arya\'s line? I\'m Doctor Laras. Listen carefully: do not shout.'],['Raka','Kapten sudah gugur. Saya Raka.','The captain is gone. This is Raka.']] }),
+    S_('door',1,'Masuk ke pos jagawana','Get inside the ranger post', { to:'ruang', chase:'jangkung', say:[['Dr. Laras','Sinyal Anda hilang? Itu artinya salah satu "mereka" dekat. Peluru tidak akan cukup. LARI.','Losing signal? That means one of "them" is close. Bullets won\'t do it. RUN.']] }),
+    S_('talk',1,'Bicara dengan orang di dalam pos','Talk to the man inside', { npc:NPC('Pak Darto',[
+      ['Pak Darto','Turunkan senjatamu, Nak. Aku cuma penjaga hutan. Yang di luar itu... dulu juga penjaga hutan.','Lower your gun, son. I\'m just a ranger. The thing outside... used to be one too.'],
+      ['Raka','Apa yang terjadi di negara ini?','What happened to this country?'],
+      ['Pak Darto','Tiga minggu lalu truk tentara masuk hutan. Besoknya, burung berhenti berbunyi.','Three weeks ago army trucks came into the forest. The next day, the birds stopped singing.'],
+      ['Pak Darto','Pergilah ke Desa Sagara. Nyalakan suar di lapangan, biar heli Pasukan Perdamaian melihatmu.','Go to Sagara village. Light the flare in the field so the peacekeepers\' helicopter can see you.'],
+      ['Raka','Bapak ikut?','Are you coming?'],
+      ['Pak Darto','Istriku dikubur di belakang pos ini. Aku sudah berjanji tidak meninggalkannya.','My wife is buried behind this post. I promised not to leave her.']], 'ammo') }),
+    S_('door',1,'Keluar dari pos','Leave the post', { to:'hutan' }),
+    S_('goto',1,'Nyalakan suar di titik jemput','Light the flare at the pickup point', { heli:1 })],
   outro:[
-    ['Sari','Saya periksa salah satu mayat. Kartu pegawai: guru SD. Ini bukan musuh. Ini warga.','I checked a body. Staff card: elementary school teacher. These aren\'t enemies. They\'re civilians.'],
-    ['Dr. Laras','...ada yang dengar? Saya dokter Laras. Kalian yang turun dari helikopter tadi?','...can anyone hear me? I\'m Doctor Laras. Were you the ones from that helicopter?'],
-    ['Kapten Arya','Siapa yang memberi Anda frekuensi militer?','Who gave you a military frequency?'],
-    ['Dr. Laras','Orang yang sama yang mengirim kalian. Kalian tidak dikirim untuk bertempur, Kapten.','The same people who sent you. You weren\'t sent here to fight, Captain.'],
-    ['Dr. Laras','Kalian dikirim untuk MATI.','You were sent here to DIE.',{stinger:1}]] },
+    ['Pilot Garuda-2','Di sini Garuda-2, Pasukan Perdamaian. Saya lihat suar Anda. Turun dalam sepuluh detik.','Garuda-2, Peacekeeping Force. I see your flare. Ten seconds.'],
+    ['Raka','Bawa aku ke Sagara. Ada janji yang harus kutepati.','Take me to Sagara. I have a promise to keep.']] },
 
-{ title:['Kota yang Dihapus','The Erased City'], map:'kota', env:'kabut', squad:FULL, doc:1,
+{ title:['Desa yang Diam','The Silent Village'], map:'desa', env:'malam', weather:'hujan', guns:['g9'], doc:1, ride:'truck', folk:3,
   intro:[
-    ['Dr. Laras','Wabah ini sudah tiga minggu. Pemerintah memutus internet, menutup jalan, lalu mengumumkan banjir.','The outbreak is three weeks old. The government cut the internet, sealed the roads and announced a flood.',{enter:'Dr. Laras'}],
-    ['Dewi','Lintang. Perawat di puskesmas pasar. Anda kenal dia?','Lintang. A nurse at the market clinic. Do you know her?'],
-    ['Dr. Laras','Lintang membantu saya menyembunyikan rekaman. Maaf... saya kehilangan kontak sembilan hari lalu.','Lintang helped me hide the recordings. I\'m sorry... I lost contact nine days ago.'],
-    ['Dewi','...Di mana rekamannya.','...Where are the recordings.'],
-    ['Raka','Kapten, apa sebenarnya yang terjadi di Sagara?','Captain, what really happened at Sagara?'],
-    ['Kapten Arya','Kami diperintah menembaki desa. Isinya petani. Kami menurunkan senjata.','We were ordered to fire on a village. It was full of farmers. We lowered our guns.'],
-    ['Bima','Jenderal Surya sendiri yang membela kita di sidang. Tanpa dia, kita sudah dipenjara.','General Surya defended us at the tribunal. Without him we\'d be in prison.'],
-    ['Kapten Arya','Dia yang membesarkan saya sejak ayah saya gugur.','He raised me after my father was killed.']],
+    ['Pilot Garuda-2','Saya tidak bisa menunggu di sini. Cari Lintang, saya pantau lewat telepon satelit.','I can\'t wait here. Find Lintang, I\'ll be on the sat phone.'],
+    ['Nisa','Ayah? Ini Nisa. Ayah di mana? Kok suaranya hujan?','Daddy? It\'s Nisa. Where are you? Why does it sound like rain?'],
+    ['Raka','Ayah lagi kerja, Sayang. Sudah makan?','Daddy\'s working, sweetheart. Have you eaten?'],
+    ['Nisa','Sudah. Ayah janji pulang sebelum ulang tahunku ya.','Yes. Promise you\'ll be home before my birthday.'],
+    ['Raka','...Janji.','...Promise.']],
   stages:[
-    S_('collect',3,'Ambil rekaman data','Collect the data recordings',[['Dr. Laras','Hati-hati dengan yang perutnya menyala. Mereka meledak.','Watch for the ones with glowing bellies. They explode.']]),
-    S_('hunt',8,'Habisi Pasukan Pembersih Varuna','Eliminate the Varuna cleanup squad',[['Jaka','Truk militer! Bantuan datang!','Military truck! Help is here!'],['Kapten Arya','TIARAP! Mereka menembak kita!','GET DOWN! They\'re shooting at us!',{stinger:1}],['Bima','Itu seragam kita sendiri!','Those are our own uniforms!']]),
-    S_('kill',30,'Keluar dari kepungan','Break the encirclement',[['Raka','Tembakan tadi memancing seluruh kota.','All that gunfire woke the whole city.']])],
-  outro:[
-    ['Rekaman','"Proyek ASURA. Tujuan: prajurit yang tidak bisa mati. Penanggung jawab lapangan: Jenderal S. W."','"Project ASURA. Goal: a soldier who cannot die. Field director: General S. W."'],
-    ['Jaka','Asura... mereka memakai nama tim kita.','Asura... they\'re using our team\'s name.'],
-    ['Dr. Laras','Bukan, Nak. Tim kalianlah yang dinamai dari proyek itu.','No, child. Your team was named after the project.',{stinger:1}],
-    ['Bima','S. W. ...Surya Wibawa? Tidak mungkin.','S. W. ...Surya Wibawa? No way.'],
-    ['Kapten Arya','Inisial bukan bukti. Kita cari yang bukan inisial.','Initials aren\'t proof. We\'ll find something that is.']] },
+    S_('talk',1,'Tanya warga yang bertahan','Ask a survivor for help', { npc:NPC('Lintang',[
+      ['Lintang','Seragam itu... Kakakku bersamamu? Dewi?','That uniform... is my sister with you? Dewi?'],
+      ['Raka','Dia memintaku memberikan ini.','She asked me to give you this.',{music:'farewell'}],
+      ['Lintang','...Tidak. Dia bilang akan menjemputku. Dia selalu menepati kata-katanya.','...No. She said she\'d come for me. She always kept her word.',{kneel:'Lintang'}],
+      ['Raka','Dia menepatinya. Lewat aku.','She did. Through me.'],
+      ['Lintang','Genset desa mati. Kalau lampu menyala, warga yang sembunyi bisa berkumpul. Carikan bensin.','The village generator is dead. With lights on, the hidden villagers can gather. Find fuel.']], 'bandage') }),
+    S_('collect',3,'Kumpulkan jeriken bensin','Collect fuel cans', { item:'fuel' }),
+    S_('gen',1,'Hidupkan genset desa','Start the village generator', { say:[['Lintang','Hati-hati. Suaranya akan memanggil mereka.','Careful. The noise will call them.']] }),
+    S_('survive',60,'Lindungi warga sampai berkumpul','Protect the villagers while they gather', { say:[['Lintang','Tahan mereka! Anak-anak masih di jalan!','Hold them back! The children are still coming!'],['Raka','Aku tidak ke mana-mana!','I\'m not going anywhere!']] }),
+    S_('talk',1,'Kembali ke Lintang','Return to Lintang', { npc:NPC('Lintang',[
+      ['Lintang','Sebelas orang selamat. Kakak pasti bangga.','Eleven survivors. My sister would be proud.'],
+      ['Lintang','Dokter Laras ada di kota. Truk tua di ujung jalan masih bisa jalan. Pakai itu.','Doctor Laras is in the city. The old truck down the road still runs. Take it.'],
+      ['Lintang','Dan ini. Senapan almarhum ayahku.','And this. My late father\'s shotgun.']], 'pompa') })],
+  outro:[['Lintang','Raka. Jangan mati. Sudah cukup.','Raka. Don\'t die. Enough have.']] },
 
-{ title:['Jalan Lewat Hutan','Through the Forest'], map:'hutan', env:'kabut', squad:FULL, doc:1,
+{ title:['Kota Tanpa Sinyal','No Signal City'], map:'kota', env:'malam', weather:'hujan', guns:['g9','pompa'], doc:1, ride:'walk', folk:2,
   intro:[
-    ['Dr. Laras','Jalan utama dijaga tank. Potong lewat hutan lindung, rumah sakit ada di seberang.','Tanks hold the main road. Cut through the forest; the hospital is on the other side.'],
-    ['Bima','Saya sudah enam jam tidak makan. Kalau ada zombie bawa nasi, jangan ditembak.','Six hours without food. If a zombie is carrying rice, don\'t shoot it.'],
-    ['Sari','Ini. Separuh biskuit saya.','Here. Half my biscuit.'],
-    ['Bima','Sari, kalau kita selamat, warung saya gratis seumur hidup buat kamu.','Sari, if we survive, you eat free at my food stall forever.'],
-    ['Jaka','Kamu mau buka warung?','You\'re opening a food stall?'],
-    ['Bima','Pensiun. Nasi goreng. Tidak ada yang teriak selain minta pedas.','Retirement. Fried rice. Nobody screams except for extra chili.'],
-    ['Dewi','Diam. Ada yang bergerak di pohon.','Quiet. Something\'s moving in the trees.',{horde:6}]],
+    ['Dr. Laras','Raka, saya di apotek dekat alun-alun. Ambulans yang terbakar itu patokannya.','Raka, I\'m at the pharmacy near the square. Look for the burning ambulance.'],
+    ['Jenderal Surya','Sersan Raka. Kamu masih hidup. Mengesankan.','Sergeant Raka. Still alive. Impressive.'],
+    ['Raka','Anda yang menjatuhkan kami.','You brought us down.'],
+    ['Jenderal Surya','Negara yang menjatuhkan kalian. Aku hanya menandatangani.','The nation brought you down. I only signed.',{stinger:1}]],
   stages:[
-    S_('goto',1,'Ikuti jalur ke pos hutan','Follow the trail to the ranger post',[['Raka','Jangan keluar dari jalur.','Stay on the trail.']]),
-    S_('kill',35,'Bersihkan pos hutan','Clear the ranger post',[['Sari','Yang merangkak! Lihat bawah!','Crawlers! Watch your feet!']]),
-    S_('collect',3,'Kumpulkan obat untuk rumah sakit','Gather medical supplies',[]),
-    S_('goto',1,'Menuju gerbang hutan','Reach the forest gate',[['Jaka','Kenapa tiba-tiba sepi?','Why did it just go quiet?']])],
-  outro:[
-    ['Raka','Aduh... kaki saya kena perangkap.','Ah... my leg hit a trap.'],
-    ['Sari','Cuma lecet. Jalan terus.','Just a scratch. Keep moving.'],
-    ['Narator','Di depan mereka, Rumah Sakit Harapan berdiri gelap. Lalu gas tidur menyembur dari semak.','Ahead, Harapan Hospital stands dark. Then sleeping gas hisses from the bushes.',{boom:1}],
-    ['Kapten Arya','Tahan napas! Tahan...','Hold your breath! Hold...',{kneel:'Kapten Arya'}]] },
+    S_('door',1,'Masuk ke apotek','Enter the pharmacy', { to:'ruang' }),
+    S_('talk',1,'Temui Dokter Laras','Meet Doctor Laras', { npc:NPC('Dr. Laras',[
+      ['Dr. Laras','Anda lebih muda dari suara Anda. Duduk. Lukanya saya lihat.','You\'re younger than you sound. Sit. Let me see that wound.'],
+      ['Raka','Dokter tahu soal wabah ini sejak awal, kan?','You\'ve known about this plague from the start, haven\'t you?'],
+      ['Dr. Laras','Saya... ikut membuatnya.','I... helped make it.',{stinger:1}],
+      ['Dr. Laras','Penawarnya bisa dibuat. Bahannya ada di Rumah Sakit Harapan. Tapi butuh daya listrik dulu.','A cure can be made. The ingredients are at Harapan Hospital. But we need power first.']], 'pill') }),
+    S_('door',1,'Keluar ke jalan','Go back outside', { to:'kota' }),
+    S_('collect',3,'Cari sekring gardu listrik','Find the substation fuses', { item:'fuse', say:[['Dr. Laras','Sekringnya tersebar. Dengarkan sekeliling sebelum mengambil.','The fuses are scattered. Listen before you grab them.']] }),
+    S_('gen',2,'Pasang sekring di dua gardu','Install the fuses at two substations'),
+    S_('escape',1,'Sesuatu datang! Lari ke titik jemput','Something is coming! Run to the pickup', { chase:'jagal', heli:1, say:[['Dr. Laras','Itu Si Penjagal. Jangan dilawan. Sembunyi di loker kalau terpaksa!','That\'s the Butcher. Don\'t fight it. Hide in a locker if you must!']] })],
+  outro:[['Pilot Garuda-2','Naik! Atap rumah sakit satu-satunya tempat saya bisa turun.','Get in! The hospital roof is the only place I can land.']] },
 
-{ title:['Tanpa Senjata','Unarmed'], map:'rs', env:'gelap', squad:[], doc:1, noWeapon:true,
+{ title:['Bangsal Jerit','The Screaming Ward'], map:'rs', env:'gelap', weather:'badai', guns:['g9'], doc:1, ride:'walk',
   intro:[
-    ['Narator','Arya terbangun sendirian di lantai dingin. Senjatanya hilang. Timnya hilang.','Arya wakes alone on a cold floor. His weapons are gone. His team is gone.'],
-    ['Kapten Arya','Raka? Dewi? ...Ada yang dengar?','Raka? Dewi? ...Anyone?'],
-    ['Dr. Laras','Jangan bersuara. Di lantai ini ada yang tidak bisa mati.','Don\'t make a sound. There\'s something on this floor that cannot die.'],
-    ['Dr. Laras','Pasien menyebutnya Si Penjagal. Peluru tidak berguna. Lari. Atau sembunyi di loker.','The patients called him the Butcher. Bullets are useless. Run. Or hide in a locker.',{stinger:1}],
-    ['Kapten Arya','Berapa jauh pintu keluarnya?','How far is the exit?'],
-    ['Dr. Laras','Terkunci. Kamu butuh tiga kartu akses.','Locked. You need three access cards.']],
+    ['Raka','Senapanku jatuh di atap. Tinggal pistol.','My shotgun went off the roof. Only the pistol left.'],
+    ['Dr. Laras','Jangan khawatirkan itu. Ada pasien yang... tidak pernah keluar dari sini.','Don\'t worry about that. There\'s a patient who... never left this place.'],
+    ['Dr. Laras','Kami memanggilnya Si Pengantin. Dia diam selama Anda menatapnya.','We called her the Bride. She stays still while you watch her.',{stinger:1}]],
   stages:[
-    S_('collect',3,'Cari kartu akses. Jangan tertangkap!','Find the access cards. Don\'t get caught!',[['Dr. Laras','Lari menguras tenaga. Jangan sampai habis.','Running drains you. Don\'t run dry.']]),
-    S_('goto',1,'Lari ke pintu keluar!','Run for the exit!',[['Dr. Laras','Pintunya membuka, tapi dia mendengarnya! LARI!','The door is opening, but he heard it! RUN!']])],
-  outro:[
-    ['Jaka','Kapten! Di sini! Cepat masuk!','Captain! Here! Get in!',{enter:'Jaka'}],
-    ['Jaka','Semua lengkap. Senjata kita disimpan di ruang jenazah.','Everyone\'s here. They put our guns in the morgue.'],
-    ['Kapten Arya','Yang menaruh kita di sini tidak mau kita mati cepat. Mereka sedang mengamati.','Whoever put us here didn\'t want a quick death. They\'re watching us.']] },
+    S_('collect',3,'Ambil sampel penawar','Collect cure samples', { item:'medicine', chase:'pengantin' }),
+    S_('door',1,'Masuk ke ruang arsip','Enter the records room', { to:'ruang' }),
+    S_('collect',1,'Putar rekaman di meja arsip','Play the tape on the desk', { item:'tape', near:1 }),
+    S_('talk',1,'Periksa suster yang terluka','Check on the wounded nurse', { npc:NPC('Suster Wulan',[
+      ['Suster Wulan','Jangan dekat-dekat. Saya sudah digigit sejak sore.','Stay back. I was bitten this afternoon.'],
+      ['Raka','Kami punya sampel penawar.','We have cure samples.'],
+      ['Suster Wulan','Simpan untuk yang masih sempat. Tolong... bilang pada ibu saya, saya tidak lari dari pasien.','Save it for someone with time. Please... tell my mother I didn\'t abandon my patients.',{die:'Suster Wulan',music:'farewell'}]], 'bandage') }),
+    S_('door',1,'Keluar dari ruang arsip','Leave the records room', { to:'rs' }),
+    S_('escape',1,'Capai tangga darurat','Reach the emergency stairs', { chase:'pengantin' })],
+  outro:[['Dr. Laras','Atap sudah penuh. Lewat gorong-gorong. Itu satu-satunya jalan ke pangkalan.','The roof is overrun. Go through the sewers. It\'s the only way to the base.']] },
 
-{ title:['Ruang Operasi','The Operating Room'], map:'rs', env:'lab', squad:FULL, doc:1,
+{ title:['Di Bawah Tanah','Underground'], map:'sewer', env:'gelap', weather:'malam', guns:[], doc:1, ride:'heli', lost:1,
   intro:[
-    ['Sari','Raka, lenganmu. Itu bukan goresan perangkap.','Raka, your arm. That\'s no trap scratch.'],
-    ['Raka','...Kena gigit waktu di hutan.','...Got bitten back in the forest.'],
-    ['Jaka','APA?!','WHAT?!'],
-    ['Raka','Lihat. Lukanya sudah menutup sendiri.','Look. The wound already closed.'],
-    ['Sari','Tidak demam, pupil normal. Secara medis ini mustahil. Saya perlu memeriksa darahnya.','No fever, normal pupils. Medically impossible. I need to test his blood.'],
-    ['Raka','Kapten, kalau mata saya berubah, jangan ragu. Cuma tolong bilang ke Nisa, ayahnya bukan teroris.','Captain, if my eyes change, don\'t hesitate. Just tell Nisa her father wasn\'t a terrorist.'],
-    ['Kapten Arya','Kamu sendiri yang akan bilang ke anakmu.','You\'ll tell your daughter yourself.']],
+    ['Raka','Airnya naik. Senjataku hanyut.','The water surged. My weapons are gone.'],
+    ['Raka','Dokter? Dokter Laras? ...Sinyal hilang.','Doctor? Doctor Laras? ...Signal lost.'],
+    ['Narator','Tanpa peta. Tanpa senjata. Hanya napasnya sendiri. Dan napas lain.','No map. No weapon. Only his own breathing. And someone else\'s.',{stinger:1}]],
   stages:[
-    S_('hold',75,'Jaga area saat Sari memeriksa darah','Hold the area while Sari tests the blood',[['Sari','Beri saya satu menit lebih!','Give me one more minute!']]),
-    S_('kill',40,'Bersihkan bangsal','Clear the ward',[['Bima','Pasiennya tidak mau antre!','These patients won\'t queue!']]),
-    S_('goto',1,'Keluar lewat ambulans','Exit through the ambulance bay',[])],
+    S_('gen',2,'Nyalakan dua pompa air','Start the two water pumps', { chase:'merayap' }),
+    S_('collect',2,'Cari dua katup pintu air','Find two floodgate valves', { item:'valve', chase:'mekar' }),
+    S_('hide',45,'Mereka berdua datang. Sembunyi dan bertahan!','Both are coming. Hide and survive!', { chase:'merayap', chase2:'mekar' }),
+    S_('escape',1,'Lari ke tangga keluar','Run to the exit ladder', { chase:'jangkung' })],
   outro:[
-    ['Sari','Darahnya membunuh virus. Kapten... saya juga periksa darah saya. Sama.','His blood kills the virus. Captain... I tested mine too. Same result.'],
-    ['Kapten Arya','Suntikan "vitamin" tiap bulan.','Those monthly "vitamin" shots.'],
-    ['Sari','Kita semua sudah disiapkan untuk ini. Bertahun-tahun.','We were all prepared for this. For years.',{stinger:1}]] },
+    ['Pilot Garuda-2','Raka! Akhirnya! Sinyalmu muncul lagi.','Raka! Finally! Your signal is back.'],
+    ['Nisa','Ayah, aku mimpi Ayah di tempat gelap. Ayah takut?','Daddy, I dreamed you were somewhere dark. Were you scared?'],
+    ['Raka','Takut, Nak. Terus Ayah ingat kamu.','I was, honey. Then I thought of you.']] },
 
-{ title:['Gerbang Pelabuhan','The Harbor Gate'], map:'pelabuhan', env:'malam', squad:FULL, doc:1,
+{ title:['Pangkalan Pengkhianat','Traitor Base'], map:'pangkalan', env:'malam', weather:'badai', guns:['g9'], doc:1, ride:'walk',
   intro:[
-    ['Dr. Laras','Laboratorium hanya bisa dicapai lewat gorong-gorong di pelabuhan. Gerbangnya butuh listrik.','The lab can only be reached through the harbor sewers. The gate needs power.'],
-    ['Bima','Nisa, Lintang, warung nasi goreng. Banyak alasan buat tidak mati malam ini.','Nisa, Lintang, a fried rice stall. Plenty of reasons not to die tonight.'],
-    ['Jaka','Bang Bima, resep rahasianya apa?','Bima, what\'s the secret recipe?'],
-    ['Bima','Nanti saya ajari. Janji.','I\'ll teach you later. Promise.']],
+    ['Dr. Laras','Lab Nol ada di bawah pangkalan ini. Prajuritnya diperintah menembak siapa pun.','Lab Zero is under this base. The soldiers have orders to shoot anyone.'],
+    ['Raka','Mereka cuma menjalankan perintah. Seperti aku kemarin.','They\'re just following orders. Like me, yesterday.']],
   stages:[
-    S_('gen',3,'Nyalakan generator gerbang','Start the gate generators',[['Raka','Suara mesinnya memancing mereka.','The engine noise is drawing them.']]),
-    S_('hunt',12,'Hadapi tentara di dermaga','Fight the soldiers on the docks',[['Dewi','Penembak jitu di antara kontainer!','Sniper between the containers!']]),
-    S_('survive',80,'Bertahan sampai gerbang terbuka','Survive until the gate opens',[['Bima','Gerbangnya macet! Harus diputar manual!','The gate\'s jammed! It needs a manual crank!']])],
-  outro:[
-    ['Bima','Masuk semua! Tuasnya harus ditahan dari luar.','Everyone in! Someone has to hold the lever from outside.',{horde:14}],
-    ['Kapten Arya','Tidak ada yang ditinggal. Itu perintah.','Nobody stays behind. That\'s an order.'],
-    ['Bima','Maaf, Kap. Sekali ini saja saya tidak patuh.','Sorry, Cap. Just this once I\'m disobeying.'],
-    ['Bima','Jaka! Resepnya: bawang putih dulu, baru nasi. Jangan terbalik!','Jaka! The recipe: garlic first, then rice. Never the other way!'],
-    ['Jaka','BANG BIMA! BUKA PINTUNYA!','BIMA! OPEN THE DOOR!'],
-    ['Narator','Senapan mesin itu terus menyalak selama empat puluh detik. Lalu diam.','The machine gun roared for forty more seconds. Then silence.',{die:'Bima',boom:1}],
-    ['Kapten Arya','...Bima gugur. Jalan.','...Bima is gone. Move.']] },
+    S_('loot',1,'Ambil senapan serbu dari prajurit gugur','Take a rifle from a fallen soldier', { gun:'ar7' }),
+    S_('hunt',8,'Terobos penjagaan','Break through the guards'),
+    S_('talk',1,'Ada prajurit menyerah. Bicara dengannya','A soldier surrenders. Talk to him', { npc:NPC('Kopral Jaya',[
+      ['Kopral Jaya','Jangan tembak! Saya baru dua puluh tahun. Katanya kalian teroris.','Don\'t shoot! I\'m only twenty. They told us you were terrorists.'],
+      ['Raka','Lihat aku. Apa aku kelihatan seperti itu?','Look at me. Do I look like one?'],
+      ['Kopral Jaya','...Tidak, Pak. Ambil amunisi saya. Kartu aksesnya ada di gudang.','...No, sir. Take my ammo. The keycard is in the depot.']], 'ammo') }),
+    S_('collect',1,'Ambil kartu akses','Get the access card', { item:'card', chase:'jagal' }),
+    S_('door',1,'Buka pintu menuju Lab Nol','Open the door to Lab Zero', { to:'ruang' })],
+  outro:[['Narator','Pintu lift terbuka. Ke bawah. Ke tempat semuanya dimulai.','The lift opens. Downward. To where it all began.']] },
 
-{ title:['Di Bawah Kota','Beneath the City'], map:'sewer', env:'gelap', squad:['Raka','Dewi','Sari','Jaka'], doc:1,
+{ title:['Asal Mula','Origin'], map:'lab', env:'lab', weather:'malam', guns:['g9','ar7'], doc:1, ride:'heli',
   intro:[
-    ['Narator','Tidak ada yang bicara selama satu jam. Hanya tetesan air.','Nobody speaks for an hour. Only dripping water.'],
-    ['Jaka','Saya yang minta diajari resep. Harusnya saya yang tahan tuasnya.','I asked him for the recipe. I should have held that lever.'],
-    ['Sari','Jaka. Kalau kamu yang tinggal, pengorbanannya sia-sia. Berdiri.','Jaka. If you had stayed, his sacrifice meant nothing. Stand up.'],
-    ['Dewi','Ada tulisan di dinding. "Kak Dewi, ikuti panah." ...Itu tulisan Lintang.','There\'s writing on the wall. "Sis Dewi, follow the arrows." ...That\'s Lintang\'s handwriting.',{stinger:1}]],
+    ['Dr. Laras','Raka, sebelum Anda jalan lebih jauh... Anda harus tahu asalnya.','Raka, before you go further... you need to know where it came from.'],
+    ['Dr. Laras','Lima tahun lalu. Ruangan ini.','Five years ago. This room.',{memory:['Dr. Laras','Jenderal Surya','Dimas'], music:'sad'}],
+    ['Jenderal Surya','Anakku lumpuh sejak perang perbatasan. Kamu bilang serum itu menumbuhkan saraf.','My son has been paralyzed since the border war. You said the serum regrows nerves.'],
+    ['Dr. Laras','Belum siap, Jenderal. Di tikus, jantungnya berhenti... lalu bergerak lagi.','It isn\'t ready, General. In mice the heart stops... then moves again.'],
+    ['Dimas','Tidak apa-apa, Yah. Aku cuma ingin berdiri sekali lagi.','It\'s okay, Dad. I just want to stand one more time.'],
+    ['Narator','Dimas berdiri pada hari ketiga. Pada hari keempat, dia tidak lagi mengenal ayahnya.','On the third day Dimas stood. On the fourth, he no longer knew his father.',{stinger:1}],
+    ['Jenderal Surya','Negara melihat prajurit yang tidak bisa mati. Aku melihat anakku. Lanjutkan.','The state saw soldiers who cannot die. I saw my son. Continue.'],
+    ['Dr. Laras','Saya lanjutkan. Itu dosa saya. Tiga minggu lalu tangki utamanya bocor ke sungai.','I continued. That is my sin. Three weeks ago the main tank leaked into the river.',{now:1}]],
   stages:[
-    S_('goto',1,'Ikuti panah Lintang','Follow Lintang\'s arrows',[]),
-    S_('kill',35,'Bertahan di terowongan','Survive the tunnels',[['Raka','Gema di sini bikin saya tidak tahu arah mereka.','The echo hides where they\'re coming from.']]),
-    S_('collect',3,'Kumpulkan catatan Lintang','Collect Lintang\'s notes',[['Dewi','"Hari ke-12. Aku masih hidup. Mereka mencari darahku."','"Day 12. I\'m still alive. They want my blood."']]),
-    S_('goto',1,'Cari tangga keluar','Find the way out',[])],
+    S_('collect',3,'Kumpulkan data penelitian','Collect the research data', { item:'tape', chase:'mekar' }),
+    S_('talk',1,'Temui Dokter Laras di pos steril','Meet Doctor Laras at the clean post', { npc:NPC('Dr. Laras',[
+      ['Dr. Laras','Saya menyusul lewat lift servis. Penawarnya jadi. Tapi Surya ada di ruang tangki.','I came down the service lift. The cure is ready. But Surya is in the tank room.'],
+      ['Dr. Laras','Dia menyuntik dirinya sendiri. Dia bilang ingin menemani Dimas.','He injected himself. He said he wants to keep Dimas company.']], 'ammo') }),
+    S_('boss',1,'Hadapi Jenderal Surya','Face General Surya', { boss:'boss', say:[['Jenderal Surya','Kamu punya anak, Raka. Apa yang TIDAK akan kamu lakukan untuknya?','You have a child, Raka. What would you NOT do for her?'],['Raka','Mengorbankan anak orang lain.','Sacrifice other people\'s children.']] })],
   outro:[
-    ['Dewi','Dia lolos lewat saluran timur. Lintang masih hidup.','She escaped through the east drain. Lintang is alive.'],
-    ['Kapten Arya','Selesaikan ini, lalu kita jemput dia.','We finish this, then we go get her.'],
-    ['Dewi','Kalau Sagara tidak pernah terjadi, kita tidak akan di sini.','If Sagara never happened, we wouldn\'t be here.'],
-    ['Kapten Arya','...Saya masih memimpikannya.','...I still dream about it.']] },
+    ['Jenderal Surya','Dimas... Ayah datang...','Dimas... Dad\'s coming...'],
+    ['Dr. Laras','Menara pelabuhan bisa menyiarkan datanya ke seluruh dunia. Ayo.','The harbor tower can broadcast the data worldwide. Let\'s go.']] },
 
-{ title:['Kilas Balik: Sagara','Flashback: Sagara'], map:'desa', env:'fajar', squad:FULL, doc:1, flashback:true,
+{ title:['Siaran Terakhir','The Last Broadcast'], map:'pelabuhan', env:'fajar', weather:'hujan', guns:['g9','ar7'], doc:1, folk:4,
   intro:[
-    ['Narator','Dua tahun sebelumnya. Desa Sagara, pagi hari.','Two years earlier. Sagara village, morning.'],
-    ['Komando','Asura, desa itu disusupi. Bakar semuanya.','Asura, the village is compromised. Burn it all.'],
-    ['Bima','Disusupi apa? Ayam?','Compromised by what? Chickens?'],
-    ['Kapten Arya','Komando, di sini hanya petani dan anak-anak. Kami tidak akan menembak.','Command, there are only farmers and children here. We will not fire.'],
-    ['Komando','Kalau begitu, Unit Hitam yang akan menyelesaikan.','Then the Black Unit will finish it.',{stinger:1}],
-    ['Kapten Arya','Turunkan senjata kepada warga. Angkat ke siapa pun yang menyakiti mereka.','Guns down for the villagers. Guns up for anyone who hurts them.']],
+    ['Pilot Garuda-2','Pembom pemerintah berangkat saat matahari terbit. Saya punya bahan bakar untuk sekali jemput.','Government bombers leave at sunrise. I have fuel for one pickup.'],
+    ['Lintang','Raka! Kami menyusul lewat laut. Warga desa ikut semua.','Raka! We came by sea. The whole village is here.',{enter:'Lintang'}],
+    ['Nisa','Ayah, hari ini ulang tahunku.','Daddy, today is my birthday.'],
+    ['Raka','...Ayah tahu, Sayang. Selamat ulang tahun.','...I know, sweetheart. Happy birthday.']],
   stages:[
-    S_('hunt',14,'Lindungi desa dari Unit Hitam','Protect the village from the Black Unit',[['Dewi','Mereka menembaki rumah warga!','They\'re shooting into the homes!'],['Jaka','Ini hari pertama saya bertugas...','This is my first day on duty...']]),
-    S_('goto',1,'Periksa sumur desa','Check the village well',[['Sari','Airnya berbau logam. Ada tabung kosong di sini.','The water smells of metal. There are empty vials here.']]),
-    S_('hunt',10,'Tahan sampai warga kabur','Hold them until the villagers flee',[])],
-  outro:[
-    ['Jenderal Surya','Arya. Kamu mempermalukan saya. Tapi... saya bangga.','Arya. You embarrassed me. And yet... I am proud.',{enter:'Jenderal Surya'}],
-    ['Jenderal Surya','Ambil jaket hijau ini. Punya ayahmu.','Take this green jacket. It was your father\'s.'],
-    ['Narator','Malam itu, air sumur Sagara mulai membunuh. Dan membangunkan.','That night, the Sagara well began to kill. And to wake.',{stinger:1,horde:8}]] },
-
-{ title:['Desa yang Terbakar','The Burned Village'], map:'desa', env:'merah', squad:['Raka','Dewi','Sari','Jaka'], doc:1,
-  choice:{ q:['Jaka digigit. Hanya ada SATU ampul penawar, dan ampul itu juga bukti paling kuat.','Jaka is bitten. There is only ONE antidote vial, and it is also the strongest evidence.'],
-    a:{ text:['Suntikkan ke Jaka','Inject Jaka'], flag:{ jaka:true }, lines:[['Jaka','...Kapten, buktinya?','...Captain, the evidence?',{kneel:'Jaka'}],['Kapten Arya','Bukti bisa dicari. Kamu tidak.','Evidence can be found. You can\'t.'],['Sari','Demamnya turun. Dia selamat.','The fever\'s breaking. He\'ll live.']] },
-    b:{ text:['Simpan sebagai bukti (+2 dokumen)','Keep it as evidence (+2 documents)'], flag:{ jaka:false, vial:true }, lines:[['Jaka','Tidak apa-apa, Kap. Bawa ampulnya. Biar semua orang tahu.','It\'s okay, Cap. Take the vial. Let everyone know.',{kneel:'Jaka'}],['Jaka','Bawang putih dulu... baru nasi... kan, Bang?','Garlic first... then rice... right, Bima?'],['Narator','Jaka tidak bangun lagi. Sari memastikan ia tidak akan pernah bangun.','Jaka did not wake. Sari made sure he never would.',{die:'Jaka'}]] } },
-  intro:[
-    ['Narator','Lorong itu keluar di tempat yang paling tidak ingin Arya lihat lagi.','The tunnel surfaces at the one place Arya never wanted to see again.'],
-    ['Kapten Arya','Sagara. Sudah jadi abu.','Sagara. Burned to ash.'],
-    ['Dr. Laras','Di sinilah wabah pertama. Kalamaya cuma percobaan kedua.','The first outbreak was here. Kalamaya was only the second trial.'],
-    ['Jaka','Kapten, ada anak kecil di rumah itu... bukan. Bukan anak kecil lagi.','Captain, there\'s a child in that house... no. Not a child anymore.',{horde:7}]],
-  stages:[
-    S_('kill',40,'Bertahan di antara puing','Survive among the ruins',[]),
-    S_('collect',3,'Ambil sampel dari sumur dan rumah','Take samples from the well and houses',[]),
-    S_('survive',75,'Bertahan sampai Sari selesai','Survive until Sari is done',[['Jaka','Argh! Dia menggigit saya!','Argh! It bit me!',{stinger:1}]])],
-  outro:[
-    ['Sari','Kapten, Jaka kena. Dalam. Darahnya tidak cukup kuat melawan strain Sagara.','Captain, Jaka is bitten. Deep. His blood isn\'t strong enough for the Sagara strain.'],
-    ['Dr. Laras','Saya punya satu ampul penawar. Hanya satu.','I have one vial of antidote. Only one.']] },
-
-{ title:['Pangkalan Varuna','Varuna Base'], map:'pangkalan', env:'malam', squad:['Raka','Dewi','Sari','Jaka'], doc:1,
-  intro:[
-    ['Raka','Pesawat pembom berangkat dari pangkalan ini pukul empat pagi.','The bombers leave this base at 4 AM.'],
-    ['Kapten Arya','Kalau kita sabotase radarnya, mereka tertunda. Kita ambil berkas sekalian.','Sabotage the radar and they\'re delayed. We grab the files too.'],
-    ['Dewi','Menyerang pangkalan negara sendiri. Sekarang kita benar-benar teroris.','Attacking our own nation\'s base. Now we really are terrorists.'],
-    ['Kapten Arya','Negara itu bukan gedung atau jenderal. Negara itu orang-orang di Kalamaya.','A country isn\'t a building or a general. It\'s the people of Kalamaya.']],
-  stages:[
-    S_('hunt',15,'Tembus pertahanan pangkalan','Break through the base defenses',[['Raka','Pasukan berat di menara!','Heavy troopers by the towers!']]),
-    S_('gen',3,'Sabotase panel radar','Sabotage the radar panels',[]),
-    S_('collect',3,'Curi berkas perintah','Steal the order files',[]),
-    S_('hunt',15,'Tahan serangan balasan','Repel the counterattack',[['Sari','Mereka tidak ada habisnya!','There\'s no end to them!']])],
-  outro:[
-    ['Komando','Selamat malam, Asura. Terima kasih sudah membuktikan serumnya bekerja.','Good evening, Asura. Thank you for proving the serum works.'],
-    ['Kapten Arya','Suara itu selama ini disamarkan... Jenderal?','That voice was filtered all along... General?'],
-    ['Jenderal Surya','Kamu selalu lambat mengenali ayahmu sendiri.','You were always slow to recognize your own father.',{stinger:1}],
-    ['Narator','Jaring listrik jatuh dari menara. Gelap.','An electric net drops from the tower. Darkness.',{boom:1,kneel:'Kapten Arya'}]] },
-
-{ title:['Sel Nomor Nol','Cell Zero'], map:'pangkalan', env:'gelap', squad:[], doc:1, noWeapon:true,
-  intro:[
-    ['Jenderal Surya','Enam subjek. Saya hanya butuh satu yang utuh. Kamu boleh lari, Nak.','Six subjects. I only need one intact. You may run, son.'],
-    ['Jenderal Surya','Saya lepaskan peliharaan saya. Anggap saja latihan.','I\'ve released my pet. Consider it training.',{stinger:1}],
-    ['Raka','Kapten, ini Raka. Sel saya terbuka. Cari tiga sekering, saya nyalakan gerbang.','Captain, it\'s Raka. My cell is open. Find three fuses and I\'ll power the gate.'],
-    ['Kapten Arya','Tanpa senjata lagi. Baik.','Unarmed again. Fine.']],
-  stages:[
-    S_('collect',3,'Cari sekering sambil bersembunyi','Find the fuses while hiding',[['Raka','Loker! Masuk loker kalau dia melihat Anda!','Lockers! Get in one if he sees you!']]),
-    S_('goto',1,'Capai panel gerbang','Reach the gate panel',[]),
-    S_('goto',1,'LARI KE GERBANG!','RUN TO THE GATE!',[['Dewi','Cepat, Kapten! Dia di belakang!','Faster, Captain! He\'s right behind you!']])],
-  outro:[
-    ['Dewi','Dapat. Senjata, rompi, dan kartu ke Laboratorium Nol.','Got them. Guns, vests, and a card to Laboratory Zero.',{enter:'Dewi'}],
-    ['Raka','Kapten... suara-suara di kepala saya makin keras.','Captain... the noises in my head are getting louder.'],
-    ['Sari','Waktu kita tidak banyak.','We don\'t have much time.']] },
-
-{ title:['Laboratorium Nol','Laboratory Zero'], map:'lab', env:'lab', squad:['Raka','Dewi','Sari','Jaka'], doc:2,
-  intro:[
-    ['Dr. Laras','Sebelum kalian masuk, kalian harus tahu. Sayalah yang meracik serum pertamanya.','Before you go in, you must know. I made the first serum.',{enter:'Dr. Laras'}],
-    ['Sari','Anda?!','You?!'],
-    ['Dr. Laras','Katanya obat luka tempur. Saat saya sadar, anak saya sudah mereka sandera.','They called it a combat medicine. When I understood, they already held my son.'],
-    ['Kapten Arya','Jawab itu di pengadilan. Sekarang bantu kami hidup.','Answer for it in court. Right now, help us live.']],
-  stages:[
-    S_('gen',3,'Nyalakan inti laboratorium','Power up the lab core',[]),
-    S_('kill',45,'Hancurkan subjek percobaan','Destroy the test subjects',[['Dewi','Tabung-tabungnya pecah!','The tanks are breaking!']]),
-    S_('hold',90,'Jaga komputer saat data disalin','Guard the computer while data copies',[['Dr. Laras','Enam puluh persen... jangan biarkan mereka menyentuhnya!','Sixty percent... don\'t let them touch it!']])],
-  outro:[
-    ['Berkas','"Subjek 01-06: kirim ke zona merah untuk panen antibodi. Jangan dievakuasi."','"Subjects 01-06: send to the red zone to harvest antibodies. Do not evacuate."'],
-    ['Dr. Laras','Data selesai. Kita bisa... Sari, di belakangmu!','Data\'s done. We can... Sari, behind you!',{horde:9,stinger:1}],
-    ['Sari','Bawa dokternya! Dia satu-satunya saksi!','Take the doctor! She\'s the only witness!'],
-    ['Kapten Arya','SARI!','SARI!'],
-    ['Sari','Saya medis, Kap. Tugas saya memastikan orang lain pulang.','I\'m the medic, Cap. My job is making sure others get home.'],
-    ['Narator','Sari menutup pintu baja dari sisi yang salah, sambil tersenyum.','Sari sealed the steel door from the wrong side, smiling.',{die:'Sari',boom:1}]] },
-
-{ title:['Ayah Nisa','Nisa\'s Father'], map:'lab', env:'merah', squad:['Dewi','Jaka'], doc:1,
-  intro:[
-    ['Raka','Kapten... jangan dekat-dekat.','Captain... stay back.',{enter:'Raka'}],
-    ['Raka','Saya masih bisa dengar kalian. Tapi tangan saya sudah bukan milik saya.','I can still hear you. But my hands aren\'t mine anymore.',{kneel:'Raka'}],
-    ['Kapten Arya','Bertahan. Kita punya data serumnya.','Hold on. We have the serum data.'],
-    ['Raka','Terlambat. Hentikan saya sebelum saya melukai kalian. Dan Nisa...','Too late. Stop me before I hurt you. And Nisa...'],
-    ['Raka','...bilang ayahnya pulang agak telat.','...tell her Dad will be home a little late.'],
-    ['Narator','Matanya berubah merah.','His eyes turned red.',{die:'Raka',stinger:1}]],
-  stages:[
-    S_('boss',1,'Hentikan Raka','Stop Raka',[['Dewi','Dia masih bergerak seperti prajurit!','He still moves like a soldier!'],['Kapten Arya','Maafkan saya, Raka...','Forgive me, Raka...']],{boss:'raka'})],
-  outro:[
-    ['Narator','Di saku Raka ada gambar krayon: seorang tentara menggandeng anak kecil.','In Raka\'s pocket: a crayon drawing of a soldier holding a child\'s hand.',{kneel:'Kapten Arya'}],
-    ['Dewi','Kapten. Berdiri. Jangan sampai gambar itu tidak pernah sampai.','Captain. Get up. That drawing has to reach her.'],
-    ['Kapten Arya','Surya ada di alun-alun. Ini berakhir pagi ini.','Surya is at the city square. This ends this morning.']] },
-
-{ title:['Jenderal yang Tidak Mati','The Undying General'], map:'kota', env:'merah', squad:['Dewi','Jaka'], doc:1,
-  intro:[
-    ['Jenderal Surya','Negara ini sakit. Dikepung dari luar, busuk dari dalam. Aku memberinya obat.','This nation is sick. Surrounded outside, rotting inside. I am giving it the cure.',{enter:'Jenderal Surya'}],
-    ['Kapten Arya','Anda memberinya wabah. Tiga ratus ribu orang.','You gave it a plague. Three hundred thousand people.'],
-    ['Jenderal Surya','Di Sagara kamu menyelamatkan empat puluh petani, lalu merasa suci.','At Sagara you saved forty farmers and felt like a saint.'],
-    ['Dewi','Adik saya. Kenapa Anda memburunya?','My sister. Why are you hunting her?'],
-    ['Jenderal Surya','Darahnya lebih kuat dari kalian semua.','Her blood is stronger than all of yours.'],
-    ['Kapten Arya','Cukup.','Enough.'],
-    ['Jenderal Surya','Kalau begitu lihat obatku bekerja pada tubuhku sendiri!','Then watch my cure work on my own body!',{stinger:1,boom:1}]],
-  stages:[
-    S_('hunt',10,'Habisi pengawal pribadi Surya','Take down Surya\'s bodyguards',[]),
-    S_('boss',1,'Kalahkan Jenderal Surya','Defeat General Surya',[['Dr. Laras','Bidik kepalanya, jangan diam di satu tempat!','Aim for the head and keep moving!'],['Jenderal Surya','Arya... kamu tega menembak orang yang mengajarimu memegang senapan?','Arya... you\'d shoot the man who taught you to hold a rifle?'],['Kapten Arya','Anda juga mengajari untuk apa senapan itu dipakai. Anda yang lupa.','You also taught me what it\'s for. You\'re the one who forgot.']],{boss:'boss'})],
-  outro:[
-    ['Jenderal Surya','Jaket hijau itu... masih kamu simpan?','That green jacket... do you still have it?'],
-    ['Kapten Arya','...Masih, Pak.','...I do, sir.'],
-    ['Narator','Sesaat, mata merah itu kembali menjadi mata seorang ayah. Lalu padam.','For a moment the red eyes were a father\'s again. Then they went dark.'],
-    ['Komando','Perintah pengeboman tetap berlaku. Otorisasi: Menteri Pertahanan.','The bombing order stands. Authorized by the Minister of Defense.',{stinger:1}]] },
-
-{ title:['Lari Menuju Fajar','Race to Dawn'], map:'hutan', env:'fajar', squad:['Dewi','Jaka'], doc:1,
-  intro:[
-    ['Pilot Garuda-2','Tim Asura, ini Garuda-2, Pasukan Perdamaian. Titik jemput ada di pelabuhan. Antena di hutan harus hidup dulu.','Asura team, Garuda-2, Peacekeeping Force. Pickup is at the harbor. The forest antenna must come online first.'],
-    ['Dewi','Kalau kita hidup, aku mau tidur seminggu.','If we live, I\'m sleeping for a week.'],
-    ['Kapten Arya','Dua minggu. Perintah.','Two weeks. That\'s an order.']],
-  stages:[
-    S_('gen',3,'Hidupkan antena darurat','Power the emergency antenna',[]),
-    S_('hunt',15,'Terobos blokade tentara','Break the army blockade',[['Dewi','Mereka tidak menyerah juga!','They just won\'t quit!']]),
-    S_('goto',1,'Menuju jalan pelabuhan','Reach the harbor road',[])],
-  outro:[
-    ['Pilot Garuda-2','Sinyal diterima. Tiga menit dari sekarang.','Signal received. Three minutes out.'],
-    ['Dr. Laras','Kapten, datanya bisa disiarkan dari menara pelabuhan. Tapi prosesnya lama.','Captain, the data can be broadcast from the harbor tower. But it takes time.']] },
-
-{ title:['Fajar Evakuasi','Evacuation Dawn'], map:'pelabuhan', env:'fajar', squad:['Dewi','Jaka'], doc:1, heli:true,
-  intro:[
-    ['Narator','Matahari belum terbit. Seluruh kota bergerak menuju pelabuhan.','The sun is not up yet. The whole city is moving toward the harbor.',{horde:10}],
-    ['Dewi','Pesan dari kamp pengungsi: "Kak, aku menunggu. Lintang."','Message from the refugee camp: "I\'m waiting, sis. Lintang."'],
-    ['Kapten Arya','Berarti kamu harus pulang.','Then you have to make it home.'],
-    ['Dewi','Kita.','We.']],
-  stages:[
-    S_('survive',150,'Bertahan sampai helikopter tiba','Survive until the helicopter arrives',[['Pilot Garuda-2','Satu setengah menit!','Ninety seconds!']]),
-    S_('goto',1,'Capai helikopter','Reach the helicopter',[['Pilot Garuda-2','Saya sudah mendarat! Cepat!','I\'m down! Move!']],{heli:true})],
-  outro:[
-    ['Pilot Garuda-2','Naik sekarang! Pembom sepuluh menit lagi!','Get on now! Bombers are ten minutes out!',{heli:1}],
-    ['Dr. Laras','Siaran belum jalan. Kalau kita pergi, buktinya ikut terbakar.','The broadcast hasn\'t started. If we leave, the evidence burns with the city.']] },
+    S_('gen',3,'Sambungkan tiga pemancar','Connect three transmitters'),
+    S_('survive',75,'Bertahan selagi data diunggah','Survive while the data uploads', { say:[['Dr. Laras','Empat puluh persen! Jangan sampai mereka menyentuh kabel!','Forty percent! Don\'t let them touch the cables!'],['Lintang','Perahu warga siap!','The boats are ready!']], chase:'jagal' }),
+    S_('escape',1,'Ke titik jemput!','To the pickup!', { heli:1, chase:'jangkung' })],
+  outro:[['Pilot Garuda-2','Saya sudah mendarat. Unggahannya sembilan puluh persen. Naik atau tunggu?','I\'m down. Upload at ninety percent. Board or wait?']] },
 ];
 
-// keputusan terakhir menentukan ending
-const DOCS_NEEDED = 10;
+const DOCS_NEEDED = 5;
 const FINALE = {
-  q:['Siarkan semua bukti dulu, atau naik helikopter sekarang?','Broadcast all the evidence first, or board the helicopter now?'],
-  a:['SIARKAN KEBENARAN (bertahan 90 detik lagi)','BROADCAST THE TRUTH (hold 90 more seconds)'],
-  b:['SELAMATKAN DIRI SEKARANG','SAVE OURSELVES NOW'],
+  q:['Unggahan 90%. Menunggu sampai selesai, atau naik sekarang demi Nisa?','Upload at 90%. Wait for it to finish, or board now for Nisa?'],
+  a:['SELESAIKAN SIARANNYA','FINISH THE BROADCAST'], b:['PULANG SEKARANG','GO HOME NOW'],
 };
-const BROADCAST = { title:['Siaran Terakhir','The Last Broadcast'], map:'pelabuhan', env:'fajar', squad:['Dewi','Jaka'], doc:0, heli:true, intro:[], outro:[],
-  stages:[S_('hold',90,'Jaga menara siaran!','Guard the broadcast tower!',[['Kapten Arya','Seluruh dunia harus melihat ini.','The whole world has to see this.'],['Dr. Laras','Lima puluh persen!','Fifty percent!']])] };
 const ENDINGS = {
-  good:{ title:['GOOD ENDING — Fajar Kebenaran','GOOD ENDING — Dawn of Truth'], env:'fajar', lines:[
-    ['Narator','Saat matahari terbit, seluruh dunia membaca berkas Proyek ASURA.','As the sun rose, the whole world was reading the ASURA files.',{heli:1}],
-    ['Narator','Perintah pengeboman dibatalkan. Menteri Pertahanan ditangkap di ruang kerjanya.','The bombing was called off. The Minister of Defense was arrested at his desk.'],
-    ['Dewi','...Lintang. Ini Kakak.','...Lintang. It\'s me.'],
-    ['Narator','Serum dari darah Lintang dan Tim Asura menyembuhkan ribuan orang.','A serum from Lintang\'s and Asura\'s blood healed thousands.'],
-    ['Narator','Arya mengetuk sebuah pintu, membawa gambar krayon. Seorang gadis kecil membukanya.','Arya knocked on a door holding a crayon drawing. A little girl opened it.'],
-    ['Kapten Arya','Nisa? Ayahmu pahlawan. Dia pulang... lewat cerita ini.','Nisa? Your father was a hero. He comes home... in this story.'],
-    ['Narator','Di kota, sebuah warung nasi goreng dibuka. Namanya: BIMA.','In the city, a fried rice stall opened. Its name: BIMA\'S.']] },
-  bad:{ title:['BAD ENDING — Kebohongan yang Menang','BAD ENDING — The Lie Wins'], env:'merah', lines:[
-    ['Narator','Helikopter lepas landas. Di bawahnya, pembom menghapus Kalamaya dan semua buktinya.','The helicopter lifted off. Below, bombers erased Kalamaya and every trace of proof.',{heli:1,boom:1}],
-    ['Narator','Televisi negara melaporkan: "Teroris bersandi Asura meledakkan kota."','State television reported: "Terrorists codenamed Asura destroyed the city."',{boom:1}],
-    ['Dewi','Kapten... tidak ada yang percaya kita.','Captain... nobody believes us.'],
-    ['Dr. Laras','Maaf... saya sembunyikan gigitan ini.','I\'m sorry... I hid this bite.',{stinger:1}],
-    ['Narator','Dokter itu membuka matanya. Merah. Di dalam kabin yang tertutup.','The doctor opened her eyes. Red. Inside a sealed cabin.'],
-    ['Narator','Helikopter itu jatuh di ibu kota. Tidak ada yang selamat. Kecuali wabahnya.','The helicopter crashed into the capital. Nothing survived. Except the plague.',{boom:1,horde:14}]] },
+  good:{ title:['GOOD ENDING — Ayah Pulang','GOOD ENDING — Dad Comes Home'], env:'fajar', map:'desa', squad:['Lintang','Nisa','Dr. Laras'], lines:[
+    ['Narator','Seratus persen. Seluruh dunia melihat wajah Proyek Lonceng Pagi.','One hundred percent. The whole world saw the face of Project Morning Bell.'],
+    ['Narator','Pembom ditarik kembali. Menteri Pertahanan ditangkap. Penawar dibagikan.','The bombers were recalled. The Defense Minister was arrested. The cure was handed out.'],
+    ['Narator','Sebulan kemudian, di Desa Sagara, sebuah warung dibuka. Namanya: BIMA.','A month later a food stall opened in Sagara. Its name: BIMA\'S.'],
+    ['Nisa','Ayah! Gambarku masih Ayah simpan?','Daddy! Did you keep my drawing?',{music:'farewell'}],
+    ['Raka','Selalu. Cuma agak basah. Dan ada lima teman yang Ayah tambahkan.','Always. A bit wet. And I added five friends to it.',{kneel:'Raka'}],
+    ['Nisa','Mereka naik helikopter juga?','Are they in the helicopter too?'],
+    ['Raka','Iya. Mereka yang mengantar Ayah pulang.','Yes. They\'re the ones who got me home.']] },
+  bad:{ title:['BAD ENDING — Sinyal Hilang','BAD ENDING — Signal Lost'], env:'merah', map:'kota', squad:['Dr. Laras'], lines:[
+    ['Narator','Helikopter lepas landas. Unggahan terhenti di sembilan puluh persen.','The helicopter lifted off. The upload froze at ninety percent.',{boom:1}],
+    ['Narator','Televisi negara melaporkan: "Teroris bersandi Asura menghancurkan Kalamaya."','State television reported: "Terrorists codenamed Asura destroyed Kalamaya."',{boom:1}],
+    ['Nisa','Ayah? Kata TV, Ayah orang jahat. Itu bohong kan? ...Ayah?','Daddy? TV says you\'re a bad man. That\'s a lie, right? ...Daddy?'],
+    ['Narator','Raka tidak bisa menjawab. Gigitan di lengannya sudah berwarna hitam.','Raka couldn\'t answer. The bite on his arm had turned black.',{horde:10,stinger:1}]] },
 };
-
-const SURVIVAL = { title:['MODE BERTAHAN','SURVIVAL MODE'], env:'merah', squad:FULL, survival:true,
-  intro:[['Pilot Garuda-2','Bantuan evakuasi tiba dalam sepuluh menit. Gelombang akan makin ganas.','Evacuation arrives in ten minutes. The waves will only get worse.'],['Bima','Sepuluh menit? Pesan makanan saja lebih cepat.','Ten minutes? Food delivery is faster.']],
-  stages:[S_('survive',600,'Bertahan sampai evakuasi tiba','Survive until evacuation',[['Sari','Yang terluka, mendekat ke saya!','If you\'re hurt, come to me!'],['Pilot Garuda-2','Tentara Varuna ikut masuk! Hati-hati!','Varuna troops are moving in! Watch out!'],['Pilot Garuda-2','Dua menit lagi!','Two minutes!']],{heli:true})],
-  outro:[['Pilot Garuda-2','Semua naik! Kalian berhasil!','Everyone aboard! You made it!',{heli:1}]] };
-
-// kejutan: terbuka setelah salah satu ending
-const SECRET = { title:['KEJUTAN: Balasan Raka','SECRET: Raka\'s Revenge'], map:'pangkalan', env:'merah', squad:[], zombie:true,
-  intro:[['Narator','Raka belum sepenuhnya mati.','Raka was not completely gone.',{stinger:1}],['Raka','...Gelap. Lapar. Tapi aku ingat namaku. Aku ingat Nisa.','...Dark. Hungry. But I remember my name. I remember Nisa.'],['Raka','Dan aku ingat siapa yang melakukan ini.','And I remember who did this to me.'],['Narator','Kali ini, KAMU zombienya.','This time, YOU are the zombie.']],
-  stages:[S_('hunt',30,'Cakar semua tentara Varuna','Claw down every Varuna soldier',[['Raka','Peluru... tidak terasa seperti dulu.','Bullets... don\'t feel like they used to.']])],
-  outro:[['Narator','Pangkalan itu sunyi. Raka duduk memandangi gambar krayon sampai matahari terbit.','The base fell silent. Raka sat looking at a crayon drawing until sunrise.'],['Raka','Ayah... pulang agak telat, Nisa.','Dad\'s... going to be a little late, Nisa.']] };
+const SURVIVAL = { title:['MODE BERTAHAN','SURVIVAL MODE'], env:'merah', guns:[], survival:true,
+  intro:[['Pilot Garuda-2','Evakuasi tiba dalam sepuluh menit. Anda sendirian di bawah sana.','Evacuation arrives in ten minutes. You are alone down there.'],['Raka','Sudah biasa.','I\'m used to it.']],
+  stages:[S_('survive',600,'Bertahan sampai evakuasi tiba','Survive until evacuation', { heli:1, say:[['Pilot Garuda-2','Lima menit! Gelombang membesar!','Five minutes! The waves are growing!'],['Pilot Garuda-2','Dua menit lagi!','Two minutes!']] })],
+  outro:[['Pilot Garuda-2','Naik! Anda berhasil!','Get in! You made it!']] };
+const SECRET = { title:['KEJUTAN: Kamu Zombienya','SECRET: You Are the Zombie'], map:'pangkalan', env:'merah', weather:'badai', guns:[], zombie:true,
+  intro:[['Narator','Di akhir yang lain, Raka tidak pernah mati. Dia hanya lapar.','In another ending Raka never died. He only got hungry.',{stinger:1}],['Raka','Aku masih ingat namaku. Aku ingat siapa yang melakukan ini.','I still remember my name. I remember who did this.']],
+  stages:[S_('hunt',20,'Cakar tentara Varuna','Claw down the Varuna soldiers')],
+  outro:[['Raka','Ayah... pulang agak telat, Nisa.','Dad\'s... going to be a little late, Nisa.']] };

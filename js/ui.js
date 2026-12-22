@@ -15,26 +15,31 @@
       b.onclick = () => { SFX.init(); fn(); }; screen.appendChild(b);
     }
   }
-  const docCount = () => Object.keys(data().docs).reduce((s, i) => s + (CHAPTERS[i]?.doc || 0), 0) + (data().flags.vial ? 2 : 0);
+  const DOC = () => Object.keys(data().docs5 || {}).length;
   const chTitle = i => `${T('BAB','CH')} ${i+1} — ${tr(CHAPTERS[i].title)}`;
+  const REMOTE = ['Dr. Laras','Jenderal Surya','Pilot Garuda-2','Nisa','Komando','Lintang','Raka'];
+  const WEATHER = { auto:['Bawaan','Default'], malam:['Malam','Night'], hujan:['Hujan','Rain'], badai:['Badai','Storm'] };
+  let wx = 'auto';
 
   function claim(bonus = 0) {
     const s = Game.state; if (!s) return 0;
-    const got = Math.floor((s.kills - s.claimed)/2) + bonus; s.claimed = s.kills;
+    const got = Math.floor(s.kills/2) - (s.claimed || 0) + bonus; s.claimed = Math.floor(s.kills/2);
     data().coins += got; Store.save(); return got;
   }
-  function toMenuScene() { claim(); playing = false; Game.stop(); Game.backdrop = 'merah'; World.load('kota'); SFX.music('menu'); }
+  function toMenuScene() { claim(); playing = false; Game.stop(); Game.backdrop = 'merah'; World.load('kota'); SFX.weather('hujan'); SFX.music('menu'); }
+  const diffName = () => tr(Game.DIFF[data().diff].name);
   function menu() {
     toMenuScene();
-    const next = Math.min(data().unlocked, CHAPTERS.length - 1), secret = data().endings.good || data().endings.bad;
-    show(`<img class="logo" src="assets/logo.svg" alt="ASURA LIE"><p>${T('Dijebak oleh negara sendiri. Ditinggalkan di kota yang sudah mati.','Betrayed by their own nation. Abandoned in a dead city.')}</p>`, [
-      [`▶ ${data().unlocked ? T('LANJUTKAN','CONTINUE') : T('MULAI CERITA','START STORY')} · ${chTitle(next)}`, () => brief(next)],
+    const next = Math.min(data().unlocked5 || 0, CHAPTERS.length - 1), secret = data().endings5?.good || data().endings5?.bad;
+    show(`<img class="logo" src="assets/logo.svg" alt="SINYAL HILANG"><p><small>${T('sebuah game dari','a game by')} <b>meoww</b></small></p>`, [
+      [`▶ ${data().unlocked5 ? T('LANJUTKAN','CONTINUE') : T('MULAI CERITA','START STORY')} · ${chTitle(next)}`, () => brief(next)],
       [`📖 ${T('PILIH BAB','CHAPTERS')}`, chapters],
+      [`💀 ${T('KESULITAN','DIFFICULTY')}: ${diffName()}`, () => { data().diff = (data().diff + 1) % 4; Store.save(); menu(); }],
       [`☣ ${T('MODE BERTAHAN (10 MENIT)','SURVIVAL (10 MINUTES)')}`, pickMap],
       [secret ? `🧟 ${tr(SECRET.title)}` : `❓ ??? (${T('tamatkan cerita','finish the story')})`, () => briefSpecial(SECRET), !secret],
-      [`🎰 GACHA · ${data().coins} ${T('koin','coins')}`, () => gacha()], [`🔫 ${T('GUDANG SENJATA','ARMORY')}`, () => armory()],
+      [`🎰 ${T('GACHA (Mode Bertahan)','GACHA (Survival)')} · ${data().coins}`, () => gacha()], [`🔫 ${T('GUDANG SENJATA','ARMORY')}`, () => armory()],
       [`⚙ ${T('PENGATURAN','SETTINGS')}`, settings], ['🌐 ' + (data().lang === 'id' ? 'English' : 'Bahasa Indonesia'), () => { I18N.lang = data().lang === 'id' ? 'en' : 'id'; menu(); }],
-      [`? ${T('KONTROL','CONTROLS')}`, help]], 'menu');
+      [`? ${T('CARA BERTAHAN HIDUP','HOW TO SURVIVE')}`, help]], 'menu');
   }
   function settings() {
     const onoff = v => v ? T('NYALA','ON') : T('MATI','OFF');
@@ -46,100 +51,96 @@
       [T('Kembali','Back'), menu]]);
   }
   function help() {
-    show(`<h2>${T('Kontrol','Controls')}</h2><p><b>${T('HP','Phone')}:</b> ${T('joystick kiri untuk jalan (dorong penuh = lari), geser layar untuk melihat, tombol kanan untuk aksi.','left stick to move (push fully to sprint), drag to look, right buttons for actions.')}</p>
-      <p><b>PC:</b> WASD, Shift, mouse, ${T('klik kanan/V bidik, R isi, E pakai, G granat, Q ganti, F regu, Esc jeda.','right click/V aim, R reload, E use, G grenade, Q swap, F squad, Esc pause.')}</p>
-      <p>${T('Kotak Gacha = pilar cahaya kuning (ada di radar). Peti hijau = amunisi. Kertas emas = dokumen rahasia untuk good ending. Darah TIDAK pulih sendiri: pakai perban (menghentikan pendarahan) atau painkiller, dan butuh waktu. Amunisi langka; kalau habis kamu memakai pisau. KAMERA = penglihatan malam (pakai baterai). Si Penjagal tidak bisa dibunuh: lari, jongkok, atau sembunyi di loker.','Gacha Box = yellow light pillar (on radar). Green crate = ammo. Golden paper = secret document for the good ending. Health does NOT regenerate: bandage (stops bleeding) or painkillers, and both take time. Ammo is scarce; when it runs out you use a knife. CAMERA = night vision (uses battery). The Butcher cannot be killed: run, crouch, or hide in lockers.')}</p>`, [[T('Kembali','Back'), menu]]);
+    show(`<h2>${T('Cara bertahan hidup','How to survive')}</h2><p><b>${T('HP','Phone')}:</b> ${T('joystick kiri untuk jalan (dorong penuh = lari), geser layar untuk melihat, tombol untuk aksi.','left stick to move (push fully to sprint), drag to look, buttons for actions.')}</p>
+      <p><b>PC:</b> WASD, Shift, mouse, Space ${T('lompat','jump')}, C ${T('jongkok','crouch')}, E ${T('pakai','use')}, R ${T('isi','reload')}, Q ${T('ganti senjata/tinju','swap gun/fists')}, V ${T('bidik','aim')}, H ${T('perban','bandage')}, J painkiller, N ${T('kamera malam','night camera')}, Esc.</p>
+      <p>${T('Darah tidak pulih sendiri. Amunisi, perban, dan painkiller didapat dari musuh yang tumbang atau dari lantai. Makhluk besar tidak bisa dibunuh: kalau radar bertulis SINYAL HILANG, lari, jongkok, atau sembunyi di loker. Si Pengantin diam selama kamu menatapnya. Si Perayap dan Kepala Mekar mendengar langkah larimu.','Health does not regenerate. Ammo, bandages and painkillers come from fallen enemies or the floor. The big creatures cannot be killed: when the radar says SIGNAL LOST, run, crouch or hide in a locker. The Bride stays still while you watch her. Some creatures hear you sprinting.')}</p>`, [[T('Kembali','Back'), menu]]);
   }
   function chapters() {
-    const e = data().endings;
-    show(`<h2>${T('Pilih Bab','Chapters')}</h2><p>📄 ${T('Dokumen rahasia','Secret documents')}: <b class="coin">${docCount()}</b> / ${T('butuh','need')} ${DOCS_NEEDED}<br>Ending: ${e.good ? '✅' : '🔒'} Good · ${e.bad ? '✅' : '🔒'} Bad</p>`,
-      [...CHAPTERS.map((c, i) => [`${i > data().unlocked ? '🔒 ' : data().docs[i] ? '📄 ' : ''}${chTitle(i)}`, () => brief(i), i > data().unlocked]),
+    const e = data().endings5 || {};
+    show(`<h2>${T('Pilih Bab','Chapters')}</h2><p>📄 ${T('Dokumen rahasia','Secret documents')}: <b class="coin">${DOC()}</b> / ${T('butuh','need')} ${DOCS_NEEDED}<br>Ending: ${e.good ? '✅' : '🔒'} Good · ${e.bad ? '✅' : '🔒'} Bad</p>`,
+      [...CHAPTERS.map((c, i) => [`${i > (data().unlocked5 || 0) ? '🔒 ' : data().docs5?.[i] ? '📄 ' : ''}${chTitle(i)}`, () => brief(i), i > (data().unlocked5 || 0)]),
        [`⚖ ${T('Ulangi keputusan akhir','Replay final decision')}`, finale, !(e.good || e.bad)], [T('Kembali','Back'), menu]]);
   }
   function pickMap() {
-    show(`<h2>${tr(SURVIVAL.title)}</h2><p>${T('Pilih medan. Kotak Gacha ada di dekat titik awal dan pindah setelah 3 kali dipakai.','Choose a battlefield. The Gacha Box is near the start and moves after 3 uses.')}</p>`,
-      [...Object.entries(World.MAPS).map(([k, m]) => [tr(m.name), () => briefSpecial({ ...SURVIVAL, map:k })]), [T('Kembali','Back'), menu]]);
+    show(`<h2>${tr(SURVIVAL.title)}</h2><p>${T('Pilih cuaca, lalu medan.','Pick the weather, then a battlefield.')}</p>`,
+      [[`🌦 ${T('CUACA','WEATHER')}: ${tr(WEATHER[wx])}`, () => { const k = Object.keys(WEATHER); wx = k[(k.indexOf(wx) + 1) % k.length]; pickMap(); }],
+       ...Object.entries(World.MAPS).filter(([k]) => k !== 'ruang' && k !== 'kabin').map(([k, m]) => [tr(m.name), () => briefSpecial({ ...SURVIVAL, map:k, weather: wx === 'auto' ? 'malam' : wx, env: wx === 'auto' ? 'merah' : 'malam' })]), [T('Kembali','Back'), menu]]);
   }
 
   // ---------- alur cerita ----------
-  function scene(title, ch, script, then, extra) {
+  const castOf = script => [...new Set(script.flatMap(l => [!REMOTE.includes(l[0]) && l[0] !== 'Narator' ? l[0] : null, l[3]?.die, l[3]?.kneel]).filter(Boolean))].filter(n => !script.some(l => l[3]?.enter === n));
+  function scene(title, where, script, then) {
     playing = false; screen.classList.add('hidden'); hud.classList.add('hidden');
-    Game.stop(); Game.backdrop = ch.env; if (ch.map) World.load(ch.map);
-    const enters = new Set(script.map(l => l[3]?.enter).filter(Boolean));
-    Dialog.setStage((ch.squad || []).filter(n => !enters.has(n) && (n !== 'Jaka' || ch.flashback || extra !== 'late' || data().flags.jaka)));
-    Dialog.play(title, script, then, ch.music || 'sad');
+    Game.stop(); Game.backdrop = where.env; if (where.map) World.load(where.map);
+    SFX.weather(where.weather, !!World.info.indoor);
+    Dialog.setStage(where.squad || castOf(script));
+    Dialog.play(title, script, then, where.music || 'sad');
   }
-  const late = i => i >= 9 ? 'late' : '';
+  function movie(kind, where, then) {
+    playing = false; screen.classList.add('hidden'); hud.classList.add('hidden');
+    Game.stop(); World.load(where.map); SFX.weather(where.weather || 'malam', !!World.info.indoor); Cine.play(kind, then);
+  }
   function brief(i) {
     claim(); const ch = CHAPTERS[i];
-    const ready = () => show(`<h2>${chTitle(i)}</h2><p>📍 ${tr(World.MAPS[ch.map].name)}</p><p>${T('MISI','MISSION')}:</p><p class="coin">${ch.stages.map((s, k) => `${k+1}. ${tr(s.text)}`).join('<br>')}</p>`,
+    const ready = () => show(`<h2>${chTitle(i)}</h2><p>📍 ${tr(World.MAPS[ch.map].name)} · ${tr(WEATHER[ch.weather])} · 💀 ${diffName()}</p><p>${T('MISI','MISSION')}:</p><p class="coin">${ch.stages.map((s, k) => `${k+1}. ${tr(s.text)}`).join('<br>')}</p>`,
       [[T('MULAI','START'), () => begin(ch, i)], [T('Ulangi cerita','Replay story'), () => brief(i)], ['Menu', menu]]);
-    scene(chTitle(i), ch, ch.intro, ready, late(i));
+    const intro = () => scene(chTitle(i), { env:ch.env, map:ch.map, weather:ch.weather }, ch.intro, ready);
+    if (ch.pre) return scene(chTitle(i), { ...ch.pre, weather:ch.weather, music:'sad' }, ch.pre.lines, () => movie(ch.cine, ch, intro));
+    intro();
   }
   function briefSpecial(ch) {
-    claim(); scene(tr(ch.title), ch, ch.intro, () => show(`<h2>${tr(ch.title)}</h2><p>📍 ${tr(World.MAPS[ch.map].name)}</p>`, [[T('MULAI','START'), () => begin(ch, 0)], ['Menu', menu]]));
+    claim(); scene(tr(ch.title), { env:ch.env, map:ch.map, weather:ch.weather }, ch.intro, () => show(`<h2>${tr(ch.title)}</h2><p>📍 ${tr(World.MAPS[ch.map].name)} · 💀 ${diffName()}</p>`, [[T('MULAI','START'), () => begin(ch, 0)], ['Menu', menu]]));
   }
   function begin(ch, i, stage = 0) {
     claim(); SFX.init(); current = [ch, i]; queue = []; radioUntil = 0; toastUntil = 0; $('#radio').innerHTML = ''; $('#toast').textContent = '';
-    Game.start(ch, i, { stage, map:ch.map }); resume();
+    Game.start(ch, i, { stage }); resume();
     Game.hooks.toast(tr(ch.stages[stage].text));
   }
   function resume() {
     playing = true; screen.classList.add('hidden'); hud.classList.remove('hidden'); reset();
     const s = Game.state;
-    document.body.classList.toggle('unarmed', !!s.ch.noWeapon); document.body.classList.toggle('zombie', !!s.ch.zombie);
+    document.body.classList.toggle('zombie', !!s.ch.zombie); document.body.classList.toggle('survival', !!s.ch.survival);
     $('[data-k=grenade]').textContent = s.ch.zombie ? T('TERKAM','LEAP') : T('GRANAT','NADE');
-    $('[data-k=fire]').textContent = s.ch.zombie ? T('CAKAR','CLAW') : T('TEMBAK','FIRE');
-    for (const [k, id, en] of [['reload','ISI','RELOAD'],['use','PAKAI','USE'],['swap','GANTI','SWAP'],['order','REGU','SQUAD'],['aim','BIDIK','AIM'],['crouch','JONGKOK','CROUCH']]) $(`[data-k=${k}]`).textContent = T(id, en);
+    for (const [k, id, en] of [['reload','ISI','RELOAD'],['use','PAKAI','USE'],['swap','GANTI','SWAP'],['aim','BIDIK','AIM'],['crouch','JONGKOK','CROUCH'],['jump','LOMPAT','JUMP']]) $(`[data-k=${k}]`).textContent = T(id, en);
     if (!touch) lock();
   }
   const lock = () => { try { const r = R.canvas.requestPointerLock(); if (r) r.catch(() => {}); } catch {} };
   function pause() {
-    if (!playing || Dialog.open) return; playing = false; reset();
-    show(`<h2>${T('Jeda','Paused')}</h2>`, [[T('Lanjut','Resume'), resume], [T('Ulang dari misi ini','Restart this objective'), () => begin(...current, Game.state.st)], [T('Ulang bab','Restart chapter'), () => begin(...current)], ['Menu', menu]]);
+    if (!playing || Dialog.open || Cine.open) return; playing = false; reset();
+    const retry = Game.state.diff < 3 ? [[T('Ulang dari misi ini','Restart this objective'), () => begin(...current, Game.state.st)]] : [];
+    show(`<h2>${T('Jeda','Paused')}</h2>`, [[T('Lanjut','Resume'), resume], ...retry, [T('Ulang bab','Restart chapter'), () => begin(...current)], ['Menu', menu]]);
     if (document.pointerLockElement) document.exitPointerLock();
   }
-  function choose(ch, i) {
-    const c = ch.choice;
-    const pick = o => () => { Object.assign(data().flags, o.flag); Store.save(); scene(chTitle(i), ch, o.lines, () => cleared(ch, i)); };
-    show(`<h2>${T('KEPUTUSAN','DECISION')}</h2><p>${tr(c.q)}</p>`, [[tr(c.a.text), pick(c.a)], [tr(c.b.text), pick(c.b)]]);
-  }
-  function cleared(ch, i, stat = '') {
-    data().unlocked = Math.max(data().unlocked, Math.min(i + 1, CHAPTERS.length - 1)); Store.save();
-    SFX.music('victory');
+  function cleared(i, stat = '') {
     show(`<h2>${T('BAB SELESAI','CHAPTER COMPLETE')}</h2>${stat}`, [[`${T('Bab berikutnya','Next chapter')} ▶`, () => brief(i + 1)], ['Menu', menu]]);
   }
   function finale() {
-    claim(); playing = false; Game.stop(); Game.backdrop = 'fajar'; World.load('pelabuhan'); SFX.music('sad');
-    show(`<h2>${T('KEPUTUSAN TERAKHIR','THE FINAL DECISION')}</h2><p>${tr(FINALE.q)}</p><p>📄 ${T('Dokumen','Documents')}: <b class="coin">${docCount()}</b> / ${DOCS_NEEDED}</p>`,
-      [[tr(FINALE.a), () => begin(BROADCAST, 15)], [tr(FINALE.b), () => ending('bad')]]);
+    claim(); playing = false; Game.stop(); Game.backdrop = 'fajar'; World.load('pelabuhan'); SFX.weather('hujan'); SFX.music('sad');
+    show(`<h2>${T('KEPUTUSAN TERAKHIR','THE FINAL DECISION')}</h2><p>${tr(FINALE.q)}</p><p>📄 ${T('Dokumen','Documents')}: <b class="coin">${DOC()}</b> / ${DOCS_NEEDED}</p>`,
+      [[tr(FINALE.a), () => DOC() >= DOCS_NEEDED ? ending('good') : ending('bad', `<p>${T(`Siaran selesai, tapi buktinya kurang (${DOC()}/${DOCS_NEEDED}). Cari dokumen emas di tiap bab.`, `The broadcast finished, but the proof was too thin (${DOC()}/${DOCS_NEEDED}). Find the golden documents.`)}</p>`)], [tr(FINALE.b), () => ending('bad')]]);
   }
   function ending(kind, reason = '') {
-    const e = ENDINGS[kind], ch = { env:e.env, map: kind === 'good' ? 'desa' : 'kota', squad: kind === 'good' ? ['Dewi','Jaka'] : ['Dewi'] };
-    data().endings[kind] = true; data().coins += kind === 'good' ? 1000 : 400; Store.save();
-    scene(tr(e.title), ch, e.lines, () => {
+    const e = ENDINGS[kind];
+    data().endings5 = { ...data().endings5, [kind]:true }; data().coins += kind === 'good' ? 1000 : 400; Store.save();
+    scene(tr(e.title), { env:e.env, map:e.map, squad:e.squad, music: kind === 'good' ? 'farewell' : 'sad' }, e.lines, () => {
       SFX.music(kind === 'good' ? 'victory' : 'sad');
-      show(`<h2>${tr(e.title)}</h2>${reason}<p class="coin">+${kind === 'good' ? 1000 : 400} ${T('koin gacha','gacha coins')}</p><p>${T('TAMAT. Sebuah mode rahasia kini terbuka di menu...','THE END. A secret mode has appeared in the menu...')}</p>`,
-        [['Menu', menu], [`⚖ ${T('Coba keputusan lain','Try the other decision')}`, finale]]);
-    }, 'late');
+      show(`<h2>${tr(e.title)}</h2>${reason}<p>${T('TAMAT. Terima kasih sudah bermain. — meoww','THE END. Thank you for playing. — meoww')}</p>`, [['Menu', menu], [`⚖ ${T('Coba keputusan lain','Try the other decision')}`, finale]]);
+    });
   }
   function finish(win) {
     playing = false; reset(); if (document.pointerLockElement) document.exitPointerLock();
-    const [ch, i] = current, s = Game.state, coins = claim(win ? (ch.survival ? 600 : 200) : 0), at = s.st;
-    const stat = `<p><small>${T('Musuh tumbang','Enemies down')}: ${s.kills} · ${T('Waktu','Time')}: ${s.t/60|0}:${String(s.t%60|0).padStart(2,'0')}</small></p><p class="coin">+${coins} ${T('koin gacha','gacha coins')}</p>`;
-    hud.classList.add('hidden');
-    if (!win) { SFX.music('sad'); return show(`<h2>${T('KAMU GUGUR','YOU DIED')}</h2><p>${T('Kalamaya menambah satu penghuni.','Kalamaya has one more resident.')}</p>${stat}`,
-      [[T('Lanjut dari misi terakhir','Retry this objective'), () => begin(ch, i, at)], [T('Ulang bab','Restart chapter'), () => begin(ch, i)], ['Menu', menu]]); }
-    if (ch === BROADCAST) {
-      if (docCount() >= DOCS_NEEDED) return ending('good');
-      return ending('bad', `<p>${T(`Siaran terkirim, tapi buktinya kurang (${docCount()}/${DOCS_NEEDED}). Dunia tidak percaya. Cari dokumen emas di tiap bab.`, `The broadcast went out, but the proof was too thin (${docCount()}/${DOCS_NEEDED}). Find the golden documents in each chapter.`)}</p>`);
-    }
-    if (ch.survival || ch.zombie) return scene(tr(ch.title), ch, ch.outro, () => { SFX.music('victory'); show(`<h2>${T('BERHASIL','VICTORY')}</h2>${stat}`, [['Menu', menu]]); });
-    scene(chTitle(i), ch, ch.outro, () => {
-      if (ch.choice) return choose(ch, i);
+    const [ch, i] = current, s = Game.state, coins = claim(win ? (ch.survival ? 600 : 200) : 0), at = s.st, hard = s.diff === 3;
+    const stat = `<p><small>${T('Musuh tumbang','Enemies down')}: ${s.kills} · ${T('Waktu','Time')}: ${s.t/60|0}:${String(s.t%60|0).padStart(2,'0')}</small></p><p class="coin">+${coins} ${T('koin','coins')}</p>`;
+    hud.classList.add('hidden'); SFX.weather();
+    if (!win) { SFX.music('sad'); SFX.scream(.6); return show(`<h2>${T('KAMU GUGUR','YOU DIED')}</h2><p>${hard ? T('Mode mustahil: tidak ada titik simpan.','Impossible mode: no checkpoints.') : T('Sinyalmu hilang untuk selamanya... kecuali kamu mencoba lagi.','Your signal is gone... unless you try again.')}</p>${stat}`,
+      [...(hard ? [] : [[T('Lanjut dari misi terakhir','Retry this objective'), () => begin(ch, i, at)]]), [T('Ulang bab','Restart chapter'), () => begin(ch, i)], ['Menu', menu]]); }
+    const where = { env:ch.env, map:s.map, weather:ch.weather };
+    if (ch.survival || ch.zombie) return scene(tr(ch.title), where, ch.outro, () => { SFX.music('victory'); show(`<h2>${T('BERHASIL','VICTORY')}</h2>${stat}`, [['Menu', menu]]); });
+    scene(chTitle(i), where, ch.outro, () => {
       if (i === CHAPTERS.length - 1) return finale();
-      cleared(ch, i, stat);
-    }, late(i));
+      data().unlocked5 = Math.max(data().unlocked5 || 0, i + 1); Store.save();
+      movie(ch.ride || 'walk', { ...ch, map: ch.ride === 'walk' ? ch.map : ch.map }, () => { SFX.weather(); SFX.music('victory'); cleared(i, stat); });
+    });
   }
 
   // ---------- gacha & gudang ----------
@@ -148,7 +149,7 @@
     return `<div class="card" style="--c:${r.col}"><img src="${weaponIcon(id)}" alt=""><b>${w.name}</b><i>${rname(r)}</i>${extra}</div>`; };
   function gacha(results) {
     const d = data();
-    let body = `<h2>${T('Gacha Senjata','Weapon Gacha')}</h2><p>${T('Koin','Coins')}: <b class="coin">${d.coins}</b></p>`;
+    let body = `<h2>${T('Gacha Senjata','Weapon Gacha')}</h2><p>${T('Koin','Coins')}: <b class="coin">${d.coins}</b><br><small>${T('Senjata gacha hanya dipakai di Mode Bertahan.','Gacha weapons are used in Survival mode only.')}</small></p>`;
     if (results && results.length === 1) { const ids = Object.keys(WEAPONS), reel = Array.from({ length:30 }, () => ids[Math.random()*ids.length|0]); reel[26] = results[0].id; body += `<div class="reel"><div id="strip">${reel.map(id => card(id)).join('')}</div></div>`; }
     if (results) body += `<div class="cards result${results.length === 1 ? ' wait' : ''}">${results.map((x, i) => `<div style="animation-delay:${i*.14}s">${card(x.id, `<small>${x.isNew ? T('★ BARU!','★ NEW!') : x.refund ? `Max · +${x.refund}` : `Lv ${x.level}`}</small>`)}</div>`).join('')}</div>`;
     else body += `<div class="cards">${Store.ofRarity(3).map(id => card(id)).join('')}</div>`;
@@ -182,19 +183,19 @@
 
   Game.hooks.say = (who, text) => queue.push([who, text]);
   Game.hooks.toast = text => { $('#toast').textContent = text; toastUntil = performance.now()/1000 + 2.6; };
-  // cutscene di tengah misi: jeda, mainkan adegan, lanjutkan
-  Game.hooks.scene = script => setTimeout(() => {
+  // percakapan dengan warga: jeda, mainkan adegan, lanjutkan
+  Game.hooks.scene = (script, who, after) => setTimeout(() => {
     const s = Game.state; if (!s || s.over) return;
     playing = false; reset(); if (document.pointerLockElement) document.exitPointerLock();
-    hud.classList.add('hidden'); Dialog.setStage(s.bots.map(b => b.name), s.p);
-    Dialog.play(chTitle(current[1]), script, () => { if (Game.state === s) resume(); });
+    hud.classList.add('hidden'); Dialog.setStage([who], s.p);
+    Dialog.play(chTitle(current[1]), script, () => { if (Game.state === s) { resume(); after(); } });
   }, 0);
   Game.hooks.win = () => finish(true);
   Game.hooks.lose = () => finish(false);
 
   // ---------- keyboard & mouse ----------
   const keys = new Set();
-  const actions = { KeyR:'reload', KeyE:'use', KeyG:'grenade', KeyQ:'swap', Digit1:'swap', KeyF:'order', KeyH:'bandage', KeyJ:'pill', KeyN:'nv', KeyC:'crouch' };
+  const actions = { KeyR:'reload', KeyE:'use', KeyG:'grenade', KeyQ:'swap', Digit1:'swap', Space:'jump', KeyH:'bandage', KeyJ:'pill', KeyN:'nv', KeyC:'crouch' };
   function axes() { const k = c => keys.has(c) ? 1 : 0; input.mx = k('KeyD') - k('KeyA'); input.mz = k('KeyW') - k('KeyS'); input.sprint = keys.has('ShiftLeft'); }
   function reset() { keys.clear(); input.mx = input.mz = 0; input.fire = input.sprint = input.aim = false; input.pressed.clear(); stickId = lookId = null; knob(0, 0); }
   addEventListener('keydown', e => {
@@ -202,6 +203,7 @@
     if (e.code === 'Escape' || e.code === 'KeyP') return pause();
     if (e.code === 'KeyV') { if (!e.repeat) input.aim = !input.aim; }
     else if (actions[e.code] && !e.repeat) input.pressed.add(actions[e.code]);
+    if (e.code === 'Space') e.preventDefault();
     keys.add(e.code); axes();
   });
   addEventListener('keyup', e => { keys.delete(e.code); axes(); });
@@ -262,49 +264,60 @@
   function drawHud(now) {
     const s = Game.state, p = s.p, g = p.guns[p.cur], m = s.ch.stages[s.st]; if (!m) return;
     let obj = tr(m.text);
-    if (m.type === 'kill' || m.type === 'hunt' || m.type === 'collect' || m.type === 'gen') obj += `: ${Math.floor(s.progress)}/${m.n}`;
-    if (m.type === 'survive') obj += s.stT < m.n ? ` — ${clock(m.n - s.stT)}` : ` — ${T('KE HELIKOPTER!','TO THE CHOPPER!')}`;
-    if (m.type === 'hold') obj += Math.hypot(p.x - s.radius.x, p.z - s.radius.z) < s.radius.r ? ` — ${clock(m.n - s.progress)}` : ` — ${T('masuk lingkaran hijau!','get inside the green circle!')}`;
-    if (m.type === 'goto') obj += ` — ${Math.round(Math.hypot(p.x - s.items[0].x, p.z - s.items[0].z))} m`;
+    if (m.type === 'kill' || m.type === 'hunt' || ((m.type === 'collect' || m.type === 'gen') && m.n > 1)) obj += `: ${Math.floor(s.progress)}/${m.n}`;
+    if (m.type === 'survive' || m.type === 'hide') obj += s.stT < m.n ? ` — ${clock(m.n - s.stT)}` : ` — ${T('KE HELIKOPTER!','TO THE CHOPPER!')}`;
+    const goal = s.items.find(i => i.type !== 'gen' || !i.on);
+    if (goal && !s.ch.lost && !s.chasers.length) obj += ` · ${Math.round(Math.hypot(p.x - goal.x, p.z - goal.z))} m`;
     $('#objective').textContent = obj;
     const boss = s.boss && s.boss.hp > 0;
     $('#bossbar').classList.toggle('hidden', !boss);
     if (boss) $('#bossbar i').style.width = s.boss.hp/s.boss.max*100 + '%';
     $('#hpbar i').style.width = p.hp/p.max*100 + '%';
-    $('#stamina').classList.remove('hidden');
+    $('#stamina i').style.width = p.stamina*100 + '%';
     $('#rec').classList.toggle('hidden', !p.nv); $('#rec span').textContent = `● REC ${Math.ceil(p.bat)}%`;
     const bat = `${Math.ceil(p.bat)}% +${p.spare}`;
     $('[data-k=bandage]').textContent = `${T('PERBAN','BANDAGE')} ${p.bandage}`; $('[data-k=pill]').textContent = `${T('OBAT','PILLS')} ${p.pill}`;
     $('[data-k=nv]').textContent = `${T('KAMERA','CAMERA')} ${bat}`; $('[data-k=nv]').classList.toggle('on', p.nv); $('[data-k=crouch]').classList.toggle('on', p.crouch);
-    $('#kit').textContent = s.ch.zombie ? '' : `H ${T('perban','bandage')} ${p.bandage} · J painkiller ${p.pill} · N ${T('kamera','camera')} ${bat}`; $('#stamina i').style.width = p.stamina*100 + '%';
+    $('#kit').textContent = s.ch.zombie ? '' : `H ${T('perban','bandage')} ${p.bandage} · J painkiller ${p.pill} · N ${T('kamera','camera')} ${bat}`;
     $('#scope').classList.toggle('hidden', !(g?.scope && p.ads > .8));
-    $('#points').textContent = s.ch.noWeapon || s.ch.zombie ? '' : `${s.points|0} ${T('poin','pts')}${s.dbl > 0 ? ' ×2' : ''}`;
-    $('#ammo').style.color = g ? RARITY[g.r].col : '#f77';
-    $('#ammo').textContent = !g ? T('TANPA SENJATA','UNARMED') : g.cls === 'claws' ? `🧟 ${g.name}` : !g.ammo && !g.reserve ? `🔪 ${T('PISAU (peluru habis)','KNIFE (no ammo)')}` : `${g.name}${g.lv > 1 ? ' Lv' + g.lv : ''} ${p.reloading > 0 ? '…' : g.ammo}/${g.reserve === Infinity ? '∞' : g.reserve} · 💣${p.nades}`;
-    $('#squad').innerHTML = s.bots.map(b => `<div style="color:${b.down ? '#f66' : '#cec'}">${b.name} · ${b.down ? T('TUMBANG','DOWN') : Math.ceil(b.hp/b.max*100) + '%'}</div>`).join('');
+    $('#points').textContent = s.ch.survival ? `${s.points|0} ${T('poin','pts')}` : '';
+    const punch = g.cls === 'fists' || (g.res && !g.ammo && !g.reserve);
+    $('[data-k=fire]').textContent = s.ch.zombie ? T('CAKAR','CLAW') : punch ? T('TINJU','PUNCH') : T('TEMBAK','FIRE');
+    $('#cross').style.display = punch ? 'none' : '';
+    $('#ammo').style.color = g.res ? RARITY[g.r].col : '#ddd';
+    $('#ammo').textContent = g.cls === 'claws' ? `🧟 ${g.name}` : punch ? `👊 ${g.cls === 'fists' ? T('Tangan kosong','Bare fists') : T('Peluru habis: tinju','Out of ammo: punch')}` : `${g.name} ${p.reloading > 0 ? '…' : g.ammo}/${g.reserve}${s.ch.survival ? ' · 💣' + p.nades : ''}`;
+    $('#squad').textContent = tr(Game.DIFF[s.diff].name);
     const ctx = Game.context();
     $('#prompt').textContent = p.healing ? `${p.healing.kind === 'bandage' ? T('Membalut luka...','Bandaging...') : T('Minum painkiller...','Taking painkillers...')} ${Math.round(p.healing.t/p.healing.dur*100)}%` : ctx ? `${touch ? '[' + T('PAKAI','USE') + ']' : '[E]'} ${ctx.text}` : '';
     $('#vignette').style.opacity = Math.max(0, (.7 - p.hp/p.max), s.chase ? .35 + Math.sin(now*8)*.2 : 0);
+    $('#fade').style.opacity = s.anim ? Math.max(0, (s.anim.t/s.anim.dur - .72)/.28) : s.fade;
     $('#hitmark').style.opacity = s.hit > 0 ? 1 : 0;
     if (now > toastUntil) $('#toast').textContent = '';
     if (now > radioUntil) {
       const n = queue.shift();
-      $('#radio').innerHTML = n ? `<img src="${Dialog.portrait(n[0])}" alt=""><span><b style="color:${Dialog.color(n[0])}">${nameOf(n[0])}</b>${n[1]}</span>` : '';
+      $('#radio').innerHTML = n ? `<img src="${Dialog.portrait(n[0])}" alt=""><span><b style="color:${Dialog.color(n[0])}">${REMOTE.includes(n[0]) && n[0] !== 'Raka' ? '📡 ' : ''}${nameOf(n[0])}</b>${n[1]}</span>` : '';
       radioUntil = n ? now + Math.max(3.2, n[1].length*.06) : now;
+      if (n && REMOTE.includes(n[0])) Game.ring(radioUntil - now, n[0]);
     }
     radar.clearRect(0, 0, 120, 120);
+    if (s.ch.lost || s.chasers.length) {   // tidak ada peta saat dikejar
+      for (let i = 0; i < 260; i++) { const v = Math.random()*200 | 0; radar.fillStyle = `rgba(${v},${v},${v},.55)`; radar.fillRect(Math.random()*120, Math.random()*120, 2 + Math.random()*7, 2); }
+      radar.fillStyle = '#000c'; radar.fillRect(4, 46, 112, 28);
+      radar.fillStyle = Math.sin(now*6) > -.3 ? '#f44' : '#822'; radar.font = 'bold 13px monospace'; radar.textAlign = 'center';
+      radar.fillText(T('SINYAL HILANG','SIGNAL LOST'), 60, 65);
+      return;
+    }
     const c = Math.cos(p.yaw), sn = Math.sin(p.yaw);
     const dot = (o, color, size, clamp) => {
       const dx = o.x - p.x, dz = o.z - p.z; let x = (dx*c - dz*sn)*2, y = (dx*sn + dz*c)*2;
       const l = Math.hypot(x, y); if (l > 56) { if (!clamp) return; x *= 56/l; y *= 56/l; }
       radar.fillStyle = color; radar.fillRect(60 + x - size/2, 60 + y - size/2, size, size);
     };
-    for (const z of s.zombies) if (z.type !== 'stalker' || Math.hypot(z.x-p.x, z.z-p.z) < 22) dot(z, ZTYPES[z.type].human ? '#f90' : '#f43', z.type === 'boss' || z.type === 'raka' || z.type === 'stalker' ? 9 : z.type === 'brute' ? 7 : 4);
-    for (const b of s.bots) dot(b, b.down ? '#fa0' : '#4f8', 5, b.down);
+    for (const z of s.zombies) dot(z, ZTYPES[z.type].human ? '#f90' : '#f43', z.type === 'boss' ? 9 : z.type === 'brute' ? 7 : 4);
+    for (const n of s.npcs) dot(n, '#4f8', 4);
     if (s.crate) { dot(s.crate, '#fd3', 9, true); dot(s.ammo, '#8c5', 6); }
-    for (const i of s.items) if (!i.on) dot(i, '#4cf', 7, true);
-    for (const d of s.drops) dot(d, '#f6f', 5);
-    if (s.radius) dot(s.radius, '#3fc', 8, true);
+    for (const i of s.items) if (!i.on) dot(i, i.type === 'mark' ? '#fc3' : i.type === 'door' || i.type === 'loot' ? '#4f8' : '#4cf', 7, true);
+    for (const d of s.drops) dot(d, '#f6f', 4);
     if (s.doc) dot(s.doc, '#fe9', 5);
     for (const u of s.supplies) dot(u, u.kind === 'ammo' ? '#bd7' : u.kind === 'battery' ? '#7fa' : '#fff', 3);
     if (s.evac) dot(s.evac, '#fff', 8, true);
@@ -319,5 +332,21 @@
     Game.render(t/1000);
     requestAnimationFrame(loop);
   }
-  menu(); requestAnimationFrame(loop);
+  // layar pembuka: nama developer + saran headset sambil menyiapkan peta
+  function splash() {
+    const el = $('#splash'), bar = $('#splash i'), maps = Object.keys(World.MAPS), t0 = performance.now();
+    el.querySelector('p').textContent = T('Pengalaman terbaik: gunakan headset', 'Best experience: use a headset');
+    let n = 0;
+    const step = () => {
+      const k = Math.min(1, (performance.now() - t0)/4200);
+      if (n < maps.length && k*maps.length >= n) World.load(maps[n++]);
+      bar.style.width = k*100 + '%';
+      if (k < 1 || n < maps.length) return setTimeout(step, 80);
+      el.classList.add('ready'); el.querySelector('small').textContent = T('KETUK UNTUK MULAI', 'TAP TO START');
+      const go = () => { if (el.classList.contains('hidden')) return; el.classList.add('hidden'); SFX.init(); menu(); };
+      el.addEventListener('click', go); addEventListener('keydown', go, { once:true });
+    };
+    step();
+  }
+  splash(); requestAnimationFrame(loop);
 })();

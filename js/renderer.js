@@ -49,7 +49,7 @@ const R = (() => {
 
   const STRIDE = 9;
   const dyn = { d: new Float32Array(STRIDE * 160000), n: 0, buf: gl.createBuffer() };
-  const stat = { d: new Float32Array(STRIDE * 120000), n: 0, buf: gl.createBuffer() };
+  const stat = { d: new Float32Array(STRIDE * 180000), n: 0, buf: gl.createBuffer() };
   let out = dyn, split = -1, height = 300;
 
   // ---------- tumpukan matriks 3x4 ----------
