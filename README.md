@@ -21,6 +21,10 @@ Buka `index.html` di browser, atau aktifkan GitHub Pages (Settings → Pages →
 ## APK Android
 Setiap push ke `main` merakit APK lewat GitHub Actions. Unduh: https://github.com/ilmukomputermahasiswa-art/Asura-lie/releases/latest/download/AsuraLie.apk
 
+## Survival horror (4.0)
+
+Darah tidak pulih sendiri (perban `H`, painkiller `J`), bisa berdarah, amunisi langka (pisau saat habis), kamera malam berbaterai `N`, jongkok `C`, dan Si Penjagal yang tak bisa dibunuh.
+
 ## Kontrol PC
 WASD jalan · Shift lari · klik tembak · R isi ulang · E pakai · G granat · Q ganti · F perintah regu · Esc jeda
 

@@ -233,7 +233,14 @@ const World = (() => {
     if (name === key) return;
     key = name; solids = []; lights = []; fires = []; flickers = []; seed = 99;
     info = { ...MAPS[name], key:name, lockers:[] };
-    R.bake(() => info.build());
+    R.bake(() => {
+      info.build();
+      // setiap peta punya cukup loker untuk bersembunyi
+      for (let k = 0; k < 400 && info.lockers.length < 9; k++) {
+        const x = (rnd()-.5)*66, z = (rnd()-.5)*66;
+        if (!blocked(x, z, 1.4) && Math.hypot(x - info.start[0], z - info.start[1]) > 7 && Math.hypot(x - HELI.x, z - HELI.z) > 7 && !info.lockers.some(l => Math.hypot(l.x - x, l.z - z) < 14)) locker(x, z, (rnd()*4|0)*1.5708);
+      }
+    });
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) open[j*N+i] = blocked(i - HALF + .5, j - HALF + .5, .45) ? 0 : 1;
     let s = { x:info.start[0], z:info.start[1] };
     if (!open[idx(s.x, s.z)]) for (let r = 1; r < 20 && !open[idx(s.x, s.z)]; r++) s = { x:info.start[0] + r, z:info.start[1] - r };

@@ -80,3 +80,10 @@ body.unarmed .use{right:40px;bottom:80px;width:84px;height:84px;background:#2450
 #gl.memory{filter:sepia(.85) contrast(1.05) brightness(1.1)}
 #dialog{animation:fade .9s}
 @keyframes fade{from{background-color:#000}}
+.bandage{left:14px;bottom:156px;background:#70202099}.pill{left:80px;bottom:156px;background:#8a520f99}
+.nv{left:154px;bottom:90px}.crouch{left:154px;bottom:24px}.t.on{background:#3c7a4acc}
+body.zombie .bandage,body.zombie .pill{display:none}
+#kit{font-size:12px;font-weight:700;line-height:1.4}body.touch #kit{display:none}
+#gl.nv{filter:grayscale(1) sepia(1) hue-rotate(58deg) saturate(3.2) brightness(1.15) contrast(1.15)}
+#rec{position:absolute;inset:6px;border:1px solid #9f95;font:700 12px monospace;color:#cfc}
+#rec span{position:absolute;left:50%;bottom:52px;transform:translateX(-50%)}

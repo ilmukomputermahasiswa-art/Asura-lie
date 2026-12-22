@@ -48,7 +48,7 @@
   function help() {
     show(`<h2>${T('Kontrol','Controls')}</h2><p><b>${T('HP','Phone')}:</b> ${T('joystick kiri untuk jalan (dorong penuh = lari), geser layar untuk melihat, tombol kanan untuk aksi.','left stick to move (push fully to sprint), drag to look, right buttons for actions.')}</p>
       <p><b>PC:</b> WASD, Shift, mouse, ${T('klik kanan/V bidik, R isi, E pakai, G granat, Q ganti, F regu, Esc jeda.','right click/V aim, R reload, E use, G grenade, Q swap, F squad, Esc pause.')}</p>
-      <p>${T('Kotak Gacha = pilar cahaya kuning (ada di radar). Peti hijau = amunisi. Kertas emas = dokumen rahasia untuk good ending. Di bab tanpa senjata, lari atau sembunyi di loker.','Gacha Box = yellow light pillar (on radar). Green crate = ammo. Golden paper = secret document for the good ending. In unarmed chapters, run or hide in lockers.')}</p>`, [[T('Kembali','Back'), menu]]);
+      <p>${T('Kotak Gacha = pilar cahaya kuning (ada di radar). Peti hijau = amunisi. Kertas emas = dokumen rahasia untuk good ending. Darah TIDAK pulih sendiri: pakai perban (menghentikan pendarahan) atau painkiller, dan butuh waktu. Amunisi langka; kalau habis kamu memakai pisau. KAMERA = penglihatan malam (pakai baterai). Si Penjagal tidak bisa dibunuh: lari, jongkok, atau sembunyi di loker.','Gacha Box = yellow light pillar (on radar). Green crate = ammo. Golden paper = secret document for the good ending. Health does NOT regenerate: bandage (stops bleeding) or painkillers, and both take time. Ammo is scarce; when it runs out you use a knife. CAMERA = night vision (uses battery). The Butcher cannot be killed: run, crouch, or hide in lockers.')}</p>`, [[T('Kembali','Back'), menu]]);
   }
   function chapters() {
     const e = data().endings;
@@ -90,7 +90,7 @@
     document.body.classList.toggle('unarmed', !!s.ch.noWeapon); document.body.classList.toggle('zombie', !!s.ch.zombie);
     $('[data-k=grenade]').textContent = s.ch.zombie ? T('TERKAM','LEAP') : T('GRANAT','NADE');
     $('[data-k=fire]').textContent = s.ch.zombie ? T('CAKAR','CLAW') : T('TEMBAK','FIRE');
-    for (const [k, id, en] of [['reload','ISI','RELOAD'],['use','PAKAI','USE'],['swap','GANTI','SWAP'],['order','REGU','SQUAD'],['aim','BIDIK','AIM']]) $(`[data-k=${k}]`).textContent = T(id, en);
+    for (const [k, id, en] of [['reload','ISI','RELOAD'],['use','PAKAI','USE'],['swap','GANTI','SWAP'],['order','REGU','SQUAD'],['aim','BIDIK','AIM'],['crouch','JONGKOK','CROUCH']]) $(`[data-k=${k}]`).textContent = T(id, en);
     if (!touch) lock();
   }
   const lock = () => { try { const r = R.canvas.requestPointerLock(); if (r) r.catch(() => {}); } catch {} };
@@ -194,7 +194,7 @@
 
   // ---------- keyboard & mouse ----------
   const keys = new Set();
-  const actions = { KeyR:'reload', KeyE:'use', KeyG:'grenade', KeyQ:'swap', Digit1:'swap', KeyF:'order' };
+  const actions = { KeyR:'reload', KeyE:'use', KeyG:'grenade', KeyQ:'swap', Digit1:'swap', KeyF:'order', KeyH:'bandage', KeyJ:'pill', KeyN:'nv', KeyC:'crouch' };
   function axes() { const k = c => keys.has(c) ? 1 : 0; input.mx = k('KeyD') - k('KeyA'); input.mz = k('KeyW') - k('KeyS'); input.sprint = keys.has('ShiftLeft'); }
   function reset() { keys.clear(); input.mx = input.mz = 0; input.fire = input.sprint = input.aim = false; input.pressed.clear(); stickId = lookId = null; knob(0, 0); }
   addEventListener('keydown', e => {
@@ -271,14 +271,19 @@
     $('#bossbar').classList.toggle('hidden', !boss);
     if (boss) $('#bossbar i').style.width = s.boss.hp/s.boss.max*100 + '%';
     $('#hpbar i').style.width = p.hp/p.max*100 + '%';
-    $('#stamina').classList.toggle('hidden', !s.ch.noWeapon); $('#stamina i').style.width = p.stamina*100 + '%';
+    $('#stamina').classList.remove('hidden');
+    $('#rec').classList.toggle('hidden', !p.nv); $('#rec span').textContent = `● REC ${Math.ceil(p.bat)}%`;
+    const bat = `${Math.ceil(p.bat)}% +${p.spare}`;
+    $('[data-k=bandage]').textContent = `${T('PERBAN','BANDAGE')} ${p.bandage}`; $('[data-k=pill]').textContent = `${T('OBAT','PILLS')} ${p.pill}`;
+    $('[data-k=nv]').textContent = `${T('KAMERA','CAMERA')} ${bat}`; $('[data-k=nv]').classList.toggle('on', p.nv); $('[data-k=crouch]').classList.toggle('on', p.crouch);
+    $('#kit').textContent = s.ch.zombie ? '' : `H ${T('perban','bandage')} ${p.bandage} · J painkiller ${p.pill} · N ${T('kamera','camera')} ${bat}`; $('#stamina i').style.width = p.stamina*100 + '%';
     $('#scope').classList.toggle('hidden', !(g?.scope && p.ads > .8));
     $('#points').textContent = s.ch.noWeapon || s.ch.zombie ? '' : `${s.points|0} ${T('poin','pts')}${s.dbl > 0 ? ' ×2' : ''}`;
     $('#ammo').style.color = g ? RARITY[g.r].col : '#f77';
-    $('#ammo').textContent = !g ? T('TANPA SENJATA','UNARMED') : g.cls === 'claws' ? `🧟 ${g.name}` : `${g.name}${g.lv > 1 ? ' Lv' + g.lv : ''} ${p.reloading > 0 ? '…' : g.ammo}/${g.reserve === Infinity ? '∞' : g.reserve} · 💣${p.nades}`;
+    $('#ammo').textContent = !g ? T('TANPA SENJATA','UNARMED') : g.cls === 'claws' ? `🧟 ${g.name}` : !g.ammo && !g.reserve ? `🔪 ${T('PISAU (peluru habis)','KNIFE (no ammo)')}` : `${g.name}${g.lv > 1 ? ' Lv' + g.lv : ''} ${p.reloading > 0 ? '…' : g.ammo}/${g.reserve === Infinity ? '∞' : g.reserve} · 💣${p.nades}`;
     $('#squad').innerHTML = s.bots.map(b => `<div style="color:${b.down ? '#f66' : '#cec'}">${b.name} · ${b.down ? T('TUMBANG','DOWN') : Math.ceil(b.hp/b.max*100) + '%'}</div>`).join('');
     const ctx = Game.context();
-    $('#prompt').textContent = ctx ? `${touch ? '[' + T('PAKAI','USE') + ']' : '[E]'} ${ctx.text}` : '';
+    $('#prompt').textContent = p.healing ? `${p.healing.kind === 'bandage' ? T('Membalut luka...','Bandaging...') : T('Minum painkiller...','Taking painkillers...')} ${Math.round(p.healing.t/p.healing.dur*100)}%` : ctx ? `${touch ? '[' + T('PAKAI','USE') + ']' : '[E]'} ${ctx.text}` : '';
     $('#vignette').style.opacity = Math.max(0, (.7 - p.hp/p.max), s.chase ? .35 + Math.sin(now*8)*.2 : 0);
     $('#hitmark').style.opacity = s.hit > 0 ? 1 : 0;
     if (now > toastUntil) $('#toast').textContent = '';
@@ -301,6 +306,7 @@
     for (const d of s.drops) dot(d, '#f6f', 5);
     if (s.radius) dot(s.radius, '#3fc', 8, true);
     if (s.doc) dot(s.doc, '#fe9', 5);
+    for (const u of s.supplies) dot(u, u.kind === 'ammo' ? '#bd7' : u.kind === 'battery' ? '#7fa' : '#fff', 3);
     if (s.evac) dot(s.evac, '#fff', 8, true);
     dot(p, '#fff', 5);
   }

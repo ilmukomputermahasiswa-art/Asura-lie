@@ -27,6 +27,9 @@ const Game = (() => {
     const p = { x:st.x, z:st.z, yaw:info.start[2], pitch:0, hp:100, max:ch.zombie ? 260 : 100, lastHit:-9, cur:1, cool:0, reloading:0, nades:3, kick:0, bob:0, flash:0, spin:0, ads:0, burst:0, stamina:1, hidden:null,
       guns: ch.zombie ? [claws(), claws()] : ch.noWeapon ? [] : Store.data.load.map(gun) };
     p.hp = p.max;
+    Object.assign(p, { bandage:2, pill:1, bat:100, spare:1, nv:false, crouch:false, bleed:false, healing:null, calm:0, regen:0 });
+    for (const g of p.guns) if (g.cls !== 'claws') g.reserve = Math.ceil(g.res*.45);   // amunisi langka
+    if (!ch.zombie) ch = { ...ch, stages: ch.stages.map(m => m.type === 'kill' ? { ...m, n:Math.ceil(m.n*.6) } : m.type === 'hunt' ? { ...m, n:Math.ceil(m.n*.7) } : m) };
     // jangan mulai menghadap tembok
     const room = y => World.ray(p.x, 1.6, p.z, -Math.sin(y), 0, -Math.cos(y), 30);
     if (room(p.yaw) < 7) p.yaw = [0,1,2,3].map(i => i*Math.PI/2).sort((x, y) => room(y) - room(x))[0];
@@ -37,6 +40,11 @@ const Game = (() => {
     if (!ch.noWeapon && !ch.zombie) { S.crate = World.free(p.x - 7, p.z - 6); S.ammo = World.free(p.x + 7, p.z - 6); }
     if (ch.noWeapon) { const q = World.randomSpot(p.x, p.z, 28); S.stalker = spawn('stalker', q); S.stalker.wake = 9; S.stalker.goal = null; }
     if (!ch.survival && !ch.zombie && ch.doc && !Store.data.docs[index]) S.doc = World.randomSpot(p.x, p.z, 22);
+    S.supplies = []; S.visit = ch.survival ? 90 : 60; S.visitLeft = 0; S.supplyT = 30; S.heart = 0; S.breath = 2; S.amb = 4;
+    if (!ch.zombie) {
+      const list = ch.noWeapon ? { bandage:3, pill:2, battery:5 } : { bandage:4, pill:3, battery:4, ammo:5 };
+      for (const [kind, n] of Object.entries(list)) for (let i = 0; i < n; i++) S.supplies.push({ kind, ...World.randomSpot(p.x, p.z, 8) });
+    }
     nextStage(opt.stage || 0);
     SFX.music(mood());
   }
@@ -106,14 +114,20 @@ const Game = (() => {
     if (near(S.p, o) < radius) hurtPlayer(pdmg);
     for (const b of S.bots) if (!b.down && near(b, o) < radius) hurtBot(b, pdmg*.6);
   }
-  function hurtPlayer(d) { if (S.over || S.p.hidden || d <= 0) return; S.p.hp -= d; S.p.lastHit = S.t; S.shake = Math.max(S.shake, .12); SFX.hurt(); if (S.p.hp <= 0) { S.p.hp = 0; end(false); } }
+  function hurtPlayer(d) { if (S.over || S.p.hidden || d <= 0) return; S.p.hp -= d;
+    if (d >= 14 && !S.ch.zombie && !S.p.bleed && Math.random() < .4) { S.p.bleed = true; hooks.toast(T('KAMU BERDARAH! Pakai perban.','YOU ARE BLEEDING! Use a bandage.')); } S.p.lastHit = S.t; S.shake = Math.max(S.shake, .12); SFX.hurt(); if (S.p.hp <= 0) { S.p.hp = 0; end(false); } }
   function hurtBot(b, d) { b.hp -= d; if (b.hp <= 0 && !b.down) { b.hp = 0; b.down = true; b.revive = 0; hooks.say(b.name, T('Aku tumbang! Tolong!', 'I\'m down! Help!')); } }
   function end(win) { if (S.over) return; S.over = true; (win ? hooks.win : hooks.lose)(); }
 
   // ---------- senjata ----------
   function shoot() {
     const p = S.p, g = p.guns[p.cur];
-    if (!g || p.cool > 0 || p.reloading > 0) return;
+    if (!g || p.cool > 0 || p.reloading > 0 || p.healing) return;
+    if (g.cls !== 'claws' && g.ammo <= 0 && g.reserve <= 0) {   // peluru habis: pisau
+      p.cool = .65; p.stab = .25; SFX.tick();
+      for (const z of S.zombies) { const a = Math.atan2(-(z.x-p.x), -(z.z-p.z)) - p.yaw; if (near(z, p) < 2.4 && Math.cos(a) > .5) { burst(z.x, 1.3, z.z, [.8,.05,.03], 8); damageZombie(z, 90, true); break; } }
+      return;
+    }
     if (g.cls === 'claws') {
       p.cool = g.rate; p.kick = .14; SFX.snarl(.6);
       for (const z of S.zombies) { const a = Math.atan2(-(z.x-p.x), -(z.z-p.z)) - p.yaw; if (near(z, p) < 2.6 && Math.cos(a) > .4) { burst(z.x, 1.3, z.z, [.8,.05,.03], 10); damageZombie(z, g.dmg, true); } }
@@ -184,6 +198,7 @@ const Game = (() => {
   // ---------- interaksi ----------
   function context() {
     const p = S.p;
+    if (p.healing) return null;
     if (p.hidden) return { text:T('Keluar dari loker','Leave the locker'), run() { p.x = p.hidden.x; p.z = p.hidden.z; p.hidden = null; SFX.door(); } };
     const down = S.bots.find(b => b.down && near(b, p) < 2.2);
     if (down) return { text:`${T('Bangunkan','Revive')} ${down.name}`, run() { down.down = false; down.hp = down.max*.6; SFX.buy(); } };
@@ -206,12 +221,63 @@ const Game = (() => {
       S.points -= 500; SFX.buy(); p.nades = 3; for (const g of p.guns) { g.reserve = g.res; g.ammo = g.mag; } } };
     return null;
   }
+  const SUP = { bandage:['Perban','Bandage'], pill:['Painkiller','Painkiller'], battery:['Baterai','Battery'], ammo:['Amunisi','Ammo'] };
+  function take(kind) {
+    const p = S.p;
+    if (kind === 'ammo') { let got = false; for (const g of p.guns) if (g.reserve < g.res) { g.reserve = Math.min(g.res, g.reserve + Math.ceil(g.mag*1.5)); got = true; }
+      if (p.nades < 3 && Math.random() < .35) { p.nades++; got = true; } if (!got) return false; }
+    else { const k = kind === 'battery' ? 'spare' : kind; if (p[k] >= 5) return false; p[k]++; }
+    SFX.buy(); hooks.toast('+ ' + T(...SUP[kind])); return true;
+  }
+  // memakai perban / painkiller butuh waktu: cari tempat aman dulu
+  function startHeal(kind) {
+    const p = S.p;
+    if (p.healing || p.hidden || S.ch.zombie) return;
+    if (p[kind] <= 0) return hooks.toast(T(`${SUP[kind][0]} habis!`, `No ${SUP[kind][1].toLowerCase()} left!`));
+    if (p.hp >= p.max && !(kind === 'bandage' && p.bleed)) return hooks.toast(T('Darah masih penuh.','Health is full.'));
+    p.healing = { kind, t:0, dur: kind === 'bandage' ? 2.8 : 2, cue:0 }; p.reloading = 0; p.burst = 0; input.aim = false;
+  }
+  function updateHeal(dt) {
+    const p = S.p, h = p.healing;
+    if (p.regen > 0) { const v = Math.min(p.regen, 4*dt); p.regen -= v; p.hp = Math.min(p.max, p.hp + v); }
+    p.calm -= dt;
+    if (p.bleed && p.hp > 12) p.hp = Math.max(12, p.hp - 1.2*dt);
+    if (!h) return;
+    h.t += dt;
+    if (h.t >= h.cue) { h.cue += h.kind === 'bandage' ? .42 : .55; SFX[h.kind === 'bandage' ? 'wrap' : 'pills'](); }
+    if (h.t < h.dur) return;
+    p[h.kind]--; p.healing = null; p.cool = .25; SFX.breath(1, true);
+    if (h.kind === 'bandage') { p.hp = Math.min(p.max, p.hp + 35); p.bleed = false; }
+    else { p.hp = Math.min(p.max, p.hp + 15); p.regen = 25; p.calm = 15; }
+  }
+  // Si Penjagal datang berkunjung di bab bersenjata
+  function visits(dt) {
+    const m = stage();
+    if (S.ch.noWeapon || S.ch.zombie || (!S.ch.survival && (S.index < 1 || m.type === 'hunt' || m.type === 'boss'))) { if (!S.ch.noWeapon && S.stalker) leave(); return; }
+    if (!S.stalker) { if ((S.visit -= dt) <= 0) { S.stalker = spawn('stalker', World.randomSpot(S.p.x, S.p.z, 22, 34)); S.stalker.wake = 4; S.stalker.goal = null; S.visitLeft = 32; SFX.roar(.7); SFX.stinger();
+      hooks.toast(T('SI PENJAGAL DATANG. Peluru tidak mempan. SEMBUNYI!','THE BUTCHER IS COMING. Bullets do nothing. HIDE!')); } }
+    else if ((S.visitLeft -= dt) <= 0 && !S.chase) { leave(); hooks.toast(T('Langkahnya menjauh...','Its footsteps fade away...')); }
+  }
+  function leave() { S.zombies.splice(S.zombies.indexOf(S.stalker), 1); S.stalker = null; S.chase = false; S.visit = 80 + Math.random()*40; }
+  function atmosphere(dt) {
+    const p = S.p, d = S.stalker ? near(S.stalker, p) : 99, danger = Math.max(S.chase ? .8 : 0, 1 - d/18, p.hp < 35 ? .6 : 0);
+    if ((S.heart -= dt) <= 0 && danger > .2) { S.heart = 1.2 - danger*.7; SFX.heart(.4 + danger*.8); }
+    if ((S.breath -= dt) <= 0) { const hard = p.stamina < .4 || danger > .6; S.breathOut = !S.breathOut; S.breath = hard ? .8 : 2.4; if (hard || p.hidden) SFX.breath(hard ? 1 : .4, S.breathOut); }
+    if ((S.amb -= dt) <= 0) { S.amb = 5 + Math.random()*9; const r = Math.random(), side = Math.random()*2 - 1; SFX[r < .4 ? 'creak' : r < .75 ? 'drip' : 'whisper'](side); }
+    if (p.nv && (p.bat -= 1.5*dt) <= 0) { if (p.spare > 0) { p.spare--; p.bat = 100; SFX.reload(); hooks.toast(T('Ganti baterai','Battery swapped')); } else { p.bat = 0; p.nv = false; hooks.toast(T('BATERAI HABIS','BATTERY DEAD')); } }
+    for (const s of S.supplies) if (!s.got && near(s, p) < 1.5 && !p.hidden && take(s.kind)) s.got = true;
+    S.supplies = S.supplies.filter(s => !s.got);
+    if ((S.supplyT -= dt) <= 0 && !S.ch.zombie) { S.supplyT = S.boss ? 14 : 30;
+      if (S.supplies.length < 16) S.supplies.push({ kind: S.ch.noWeapon ? rand(['bandage','battery','pill']) : S.boss ? 'ammo' : rand(['bandage','ammo','ammo','pill','battery']), ...World.randomSpot(p.x, p.z, 10, 30) }); }
+    if (S.bots.some(b => b.name === 'Sari' && !b.down && near(b, p) < 4) && p.bandage < 2 && (S.medic = (S.medic ?? 45) - dt) <= 0) { S.medic = 45; p.bandage++; hooks.say('Sari', T('Ini perban. Jangan boros.','Here, a bandage. Make it last.')); }
+  }
   function pickup(d) {
     const p = S.p; SFX.power();
-    if (d.kind === 'ammo') { p.nades = 3; for (const g of p.guns) { g.reserve = g.res; g.ammo = g.mag; } hooks.toast(T('AMUNISI PENUH','MAX AMMO')); }
-    if (d.kind === 'med') { p.hp = p.max; for (const b of S.bots) { b.hp = b.max; b.down = false; } hooks.toast(T('SEMUA PULIH','FULL HEAL')); }
+    if (d.kind === 'ammo') take('ammo');
+    if (d.kind === 'med') take('bandage');
+    if (d.kind === 'pill' || d.kind === 'battery') take(d.kind);
     if (d.kind === 'double') { S.dbl = 25; hooks.toast(T('POIN GANDA','DOUBLE POINTS')); }
-    if (d.kind === 'nuke') { hooks.toast(T('NUKLIR!','NUKE!')); SFX.boom(1); S.shake = .5; S.glows.push({ x:p.x, y:4, z:p.z, r:60, c:[3,2.6,1.5], life:.4 }); for (const z of [...S.zombies]) if (!ZTYPES[z.type].boss && z.type !== 'boss' && z.type !== 'stalker') damageZombie(z, 1e6, false); }
+    if (d.kind === 'nuke') { hooks.toast(T('NUKLIR!','NUKE!')); SFX.boom(1); S.shake = .5; S.glows.push({ x:p.x, y:4, z:p.z, r:60, c:[3,2.6,1.5], life:.4 }); for (const z of [...S.zombies]) if (near(z, p) < 25 && !ZTYPES[z.type].boss && z.type !== 'boss' && z.type !== 'stalker') damageZombie(z, 1e6, false); }
   }
 
   function update(dt) {
@@ -221,16 +287,21 @@ const Game = (() => {
 
     // gerak pemain
     let mx = input.mx, mz = input.mz; const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
-    const running = input.sprint && mz > 0 && p.stamina > .02;
-    p.stamina = Math.max(0, Math.min(1, p.stamina + (running ? -.14 : .1)*dt*(S.ch.noWeapon ? 1 : .4)));
-    const spd = (running ? 6.6 : 4.4)*(S.ch.zombie ? 1.3 : 1), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
+    const running = input.sprint && mz > 0 && p.stamina > .02 && !p.healing && !p.crouch;
+    p.stamina = Math.max(0, Math.min(1, p.stamina + (running ? (p.calm > 0 ? -.03 : -.15) : .1)*dt));
+    const spd = (running ? 6.2 : p.crouch ? 2 : 3.8)*(p.healing ? .5 : 1)*(S.ch.zombie ? 1.3 : 1), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
     if (!p.hidden) { World.move(p, (mx*cy - mz*sy)*spd*dt, (-mx*sy - mz*cy)*spd*dt, .4);
-      const before = p.bob; p.bob += len*spd*dt*1.6; if ((before/Math.PI|0) !== (p.bob/Math.PI|0)) SFX.step(running ? 1 : .6); }
+      const before = p.bob; p.bob += len*spd*dt*1.6; if ((before/Math.PI|0) !== (p.bob/Math.PI|0)) SFX.step(running ? 1 : p.crouch ? .2 : .6);
+      if (key('crouch')) p.crouch = !p.crouch; }
     p.cool -= dt; p.kick = Math.max(0, p.kick - dt*.5); p.flash -= dt;
     if (p.reloading > 0 && (p.reloading -= dt) <= 0) { const g = p.guns[p.cur], take = Math.min(g.mag - g.ammo, g.reserve); g.ammo += take; g.reserve -= take; }
-    if (S.t - p.lastHit > 4) p.hp = Math.min(p.max, p.hp + 14*dt);
+    p.stab = Math.max(0, (p.stab || 0) - dt);
+    if (key('bandage')) startHeal('bandage');
+    if (key('pill')) startHeal('pill');
+    if (key('nv')) { if (p.nv) p.nv = false; else if (p.bat > 0 || p.spare > 0) p.nv = true; SFX.tick(); }
+    updateHeal(dt); atmosphere(dt); visits(dt);
     p.ads += ((input.aim && p.reloading <= 0 && !S.ch.zombie ? 1 : 0) - p.ads)*Math.min(1, dt*12);
-    if (p.guns.length) {
+    if (p.guns.length && !p.healing) {
       if (key('swap')) { p.cur = 1 - p.cur; p.reloading = 0; p.cool = .25; p.burst = 0; }
       if (key('reload')) reload();
       if (input.fire && p.guns[p.cur].cls === 'minigun') p.spin += dt*22;
@@ -254,8 +325,8 @@ const Game = (() => {
         const alive = S.zombies.filter(z => ZTYPES[z.type].human).length;
         if ((S.spawnT -= dt) <= 0 && alive < Math.min(S.ch.zombie ? 9 : 4 + S.lvl, m.n - S.progress)) { S.spawnT = 1.4; spawn(soldierType()); }
       } else {
-        const cap = m.type === 'boss' ? 8 : Math.round((S.ch.survival ? 14 + late*24 : 9 + S.lvl*3 + late*6));
-        if ((S.spawnT -= dt) <= 0) { S.spawnT = Math.max(.4, 1.7 - late - S.lvl*.1);
+        const cap = m.type === 'boss' ? 5 : S.stalker ? 3 : Math.round((S.ch.survival ? 9 + late*18 : 5 + S.lvl*2 + late*4));
+        if ((S.spawnT -= dt) <= 0) { S.spawnT = Math.max(.7, 2.5 - late - S.lvl*.1);
           if (S.zombies.length < cap && !(m.type === 'goto' && S.zombies.length > cap*.6)) spawn(S.ch.survival && S.t > 240 && Math.random() < .12 ? soldierType() : pickType()); }
         if (S.ch.survival && !S.bossSpawned && S.t > 450) { S.bossSpawned = true; const b = spawn('raka', World.randomSpot(p.x, p.z, 20)); b.hp = b.max = 4000; SFX.roar(1); }
       }
@@ -300,7 +371,7 @@ const Game = (() => {
     S.zombies = S.zombies.filter(z => z.hp > 0);
     S.shake = Math.max(0, S.shake - dt); S.hit = Math.max(0, S.hit - dt); S.dbl -= dt;
     if (S.doc && near(S.doc, p) < 1.8) { S.doc = null; S.gotDoc = true; Store.data.docs[S.index] = true; Store.save(); SFX.power(); hooks.toast(T('DOKUMEN RAHASIA ditemukan!','SECRET DOCUMENT found!')); }
-    if (S.ch.noWeapon) SFX.music('horror'); else SFX.music(S.boss ? 'boss' : 'combat');
+    if (S.ch.noWeapon || S.stalker) SFX.music(S.chase ? 'boss' : 'horror'); else SFX.music(S.boss ? 'boss' : 'combat');
 
     // misi
     const frac = m.type === 'boss' ? 1 - S.boss.hp/S.boss.max : S.progress/m.n;
@@ -359,7 +430,7 @@ const Game = (() => {
   function stalkerAI(z, dt) {
     const p = S.p;
     if (z.wake > 0) { z.wake -= dt; return; }
-    const d = near(z, p), sees = !p.hidden && (d < 8 || d < 24 && World.visible(z, p));
+    const d = near(z, p), sees = !p.hidden && (d < (p.crouch ? 4 : 8) || d < (p.crouch ? 13 : 24) && World.visible(z, p));
     if (sees) { if (!S.chase) { SFX.roar(1); SFX.stinger(); hooks.toast(T('DIA MELIHATMU! LARI!','IT SEES YOU! RUN!')); } S.chase = true; z.memory = 4; }
     else if ((z.memory = (z.memory || 0) - dt) <= 0 || p.hidden) S.chase = false;
     let gx, gz, speed;
@@ -442,6 +513,8 @@ const Game = (() => {
 
   // ---------- gambar ----------
   function render(time) {
+    const night = !!(S && S.p.nv && !Dialog.open);
+    R.canvas.classList.toggle('nv', night);
     if (Dialog.open) return Dialog.render(time, ENVS[api.backdrop] || ENVS.merah);
     R.begin(); World.drawDynamic(time);
     let cam, env = ENVS[api.backdrop] || ENVS.merah;
@@ -457,8 +530,10 @@ const Game = (() => {
     }
     const p = S.p, sh = S.shake, g = p.guns[p.cur];
     env = S.env;
+    if (night) env = { ...env, fog:[.02,.05,.02], sky:[.01,.03,.01], amb:[1,1.1,1], dens:Math.min(env.dens, .04), flash:.4 };
+    else if (env !== ENVS.fajar) env = { ...env, amb:env.amb.map(v => v*.68), dens:env.dens*1.2 };
     const tall = R.canvas.clientWidth < R.canvas.clientHeight, base = tall ? 1.35 : 1.1;
-    cam = { x:p.x, y:(S.ch.zombie ? 1.45 : 1.65) + Math.sin(p.bob)*.045 + (Math.random()-.5)*sh*.3, z:p.z, yaw:p.yaw + (Math.random()-.5)*sh*.08, pitch:p.pitch + p.kick*.25,
+    cam = { x:p.x, y:(S.ch.zombie ? 1.45 : p.crouch ? 1.1 : 1.65) + Math.sin(p.bob)*.045 + (Math.random()-.5)*sh*.3, z:p.z, yaw:p.yaw + (Math.random()-.5)*sh*.08, pitch:p.pitch + p.kick*.25 + (p.healing?.kind === 'pill' ? Math.max(0, Math.sin((p.healing.t/p.healing.dur - .55)/.3*Math.PI))*(p.healing.t/p.healing.dur < .85 ? .2 : 0) : 0),
       fov: base - p.ads*(g?.scope ? base - .34 : .32) };
     if (p.hidden) cam.y = 1.5;
     World.sky(cam, env);
@@ -479,7 +554,8 @@ const Game = (() => {
     if (S.radius) for (let i = 0; i < 28; i++) { const a = i/28*6.2832 + S.t*.2; R.box(S.radius.x + Math.cos(a)*S.radius.r, .1, S.radius.z + Math.sin(a)*S.radius.r, .3, .2, .3, [.3,1,.8], 0, 1); }
     if (S.radius) R.box(S.radius.x, 8, S.radius.z, .16, 16, .16, [.3,1,.8], 0, 1);
     if (S.doc) { R.push(); R.translate(S.doc.x, .9 + Math.sin(S.t*2)*.1, S.doc.z); R.rotY(S.t); R.box(0, 0, 0, .34, .44, .04, [1,.9,.5], 0, 1); R.box(0, .08, .025, .22, .04, .01, [.7,.1,.05], 0, 1); R.pop(); }
-    const DC = { ammo:[.4,1,.4], med:[1,.3,.3], double:[1,.85,.2], nuke:[.6,.6,1] };
+    drawSupplies();
+    const DC = { pill:[1,.6,.15], battery:[.3,1,.5], ammo:[.4,1,.4], med:[1,.3,.3], double:[1,.85,.2], nuke:[.6,.6,1] };
     for (const d of S.drops) if (d.t > 5 || Math.sin(d.t*14) > 0) { R.push(); R.translate(d.x, .8 + Math.sin(S.t*3)*.12, d.z); R.rotY(S.t*2.5);
       if (d.kind === 'med') { R.box(0,0,0,.46,.16,.16,DC.med,0,1); R.box(0,0,0,.16,.46,.16,DC.med,0,1); } else if (d.kind === 'nuke') { R.cyl(0,0,0,.18,.18,.34,8,1,DC.nuke,TX.energy,1); R.cyl(0,.26,0,.18,.02,.18,8,1,DC.nuke,TX.energy,1); } else R.box(0,0,0,.34,.34,.34,DC[d.kind],TX.energy,1);
       R.pop(); }
@@ -490,6 +566,8 @@ const Game = (() => {
     for (const b of S.beams) R.beam(b.a, b.b, b.w, b.c);
     if (S.evac) drawHeli(S.evac.x, S.evac.h, S.evac.z, S.t);
     if (p.hidden) { R.viewmodel(); R.push(); R.translate(cam.x, cam.y, cam.z); R.rotY(cam.yaw); R.rotX(cam.pitch); for (let i = -4; i <= 4; i++) R.box(0, i*.09, -.3, 1.4, .062, .02, [.12,.16,.18], TX.metal); R.pop(); }
+    else if (p.healing) drawHeal(cam);
+    else if (g && g.cls !== 'claws' && !g.ammo && !g.reserve) drawKnife(cam);
     else if (g?.cls === 'claws') drawClaws(cam);
     else if (g && !(g.scope && p.ads > .8)) drawView(cam, g);
     const lights = [...S.glows, ...World.nearLights(cam, time, 6)];
@@ -521,6 +599,51 @@ const Game = (() => {
     };
     if (g.dual) { gunAt(.2*(1-a*.5), 1); gunAt(-.2*(1-a*.5), -1); } else gunAt(.19*(1-a), 1);
     R.pop();
+  }
+  function drawSupplies() {
+    for (const s of S.supplies) {
+      if (near(s, S.p) > 40) continue;
+      R.push(); R.translate(s.x, .28 + Math.sin(S.t*2 + s.x)*.05, s.z); R.rotY(S.t*1.2);
+      if (s.kind === 'bandage') { R.cyl(0, 0, 0, .15, .15, .2, 10, 1, [.95,.93,.86], TX.cloth, .45); R.box(0, .11, 0, .14, .012, .05, [1,.1,.1], 0, 1); R.box(0, .112, 0, .05, .012, .14, [1,.1,.1], 0, 1); }
+      else if (s.kind === 'pill') { R.cyl(0, 0, 0, .1, .1, .26, 8, 1, [1,.55,.1], TX.metal, .5); R.cyl(0, .17, 0, .11, .11, .07, 8, 1, [.95,.95,.95], 0, .6); }
+      else if (s.kind === 'battery') { R.cyl(0, 0, 0, .09, .09, .28, 8, 1, [.25,.9,.4], TX.metal, .6); R.box(0, .17, 0, .06, .05, .06, [.9,.9,.9], 0, .8); }
+      else { R.box(0, 0, 0, .34, .2, .22, [.45,.55,.3], TX.paint, .35); for (let i = -1; i <= 1; i++) R.cyl(i*.09, .16, 0, .03, .01, .13, 6, 1, [1,.8,.3], TX.metal, .7); }
+      R.pop();
+    }
+  }
+  const SKIN = [.95,.7,.54], SLEEVE = [.46,.6,.34];
+  function hand(x, y, z) { R.box(x, y, z, .075, .05, .09, SKIN, TX.cloth); for (let i = 0; i < 4; i++) R.box(x - .028 + i*.019, y - .002, z - .065, .016, .022, .05, SKIN, TX.cloth); }
+  function drawHeal(cam) {
+    const h = S.p.healing, k = h.t/h.dur, ease = Math.min(1, k*6, (1 - k)*6 + .15);
+    R.viewmodel(); R.push(); R.translate(cam.x, cam.y, cam.z); R.rotY(cam.yaw); R.rotX(cam.pitch); R.translate(0, (ease - 1)*.22, 0);
+    if (h.kind === 'bandage') {
+      R.translate(.01, -.14, -.57); R.rotY(.25); R.rotZ(.08);
+      R.box(-.27, 0, 0, .34, .095, .095, SLEEVE, TX.camo); R.box(.01, 0, 0, .24, .07, .07, SKIN, TX.flesh); hand(.17, 0, .01);
+      R.box(.02, .036, 0, .1, .006, .05, [.6,.03,.02], TX.blood);   // luka
+      const wraps = Math.min(8, Math.floor(k*10));
+      for (let i = 0; i < wraps; i++) R.box(-.075 + i*.025, 0, 0, .024, .08 + (i % 2)*.003, .08 + (i % 2)*.003, [.96,.94,.88], TX.cloth);
+      if (k < .82) { const a = h.t*11, x = -.075 + Math.min(.19, k*.24), ry = Math.sin(a)*.085, rz = Math.cos(a)*.085;
+        R.cyl(x, ry, rz, .028, .028, .035, 8, 0, [.98,.96,.9], TX.cloth); R.beam([x, ry, rz], [x, ry*.45, rz*.45], .022, [.96,.94,.88]);
+        hand(x + .012, ry + .045, rz + .03); R.box(x + .07, ry + .06, rz + .16, .07, .07, .2, SLEEVE, TX.camo); }
+      else { hand(.05, .06, .02); }
+    } else {
+      const up = k < .55 ? 0 : Math.min(1, (k - .55)/.2);
+      R.push(); R.translate(.09, -.13 - up*.1, -.4); R.rotZ(k > .3 && k < .55 ? Math.sin(h.t*38)*.22 : -.15);
+      R.cyl(0, 0, 0, .036, .036, .11, 10, 1, [1,.55,.08], TX.metal, .25); R.box(0, -.005, .037, .05, .055, .004, [.95,.95,.9], 0, .4); R.box(0, -.005, .041, .012, .035, .002, [.8,.05,.05], 0, .6);
+      const open = Math.max(0, Math.min(1, (k - .2)/.12));
+      R.cyl(open*.09, .067 + open*.03, 0, .038, .038, .024, 10, 1, [.96,.96,.96]);
+      hand(.015, -.035, .035); R.box(.07, -.1, .14, .075, .075, .22, SLEEVE, TX.camo); R.pop();
+      if (k > .3) { R.push(); R.translate(-.07 + up*.07, -.17 + Math.min(1, (k - .3)/.2)*.04 + up*.08, -.38 + up*.14);
+        hand(0, 0, 0); R.box(-.07, -.05, .13, .075, .075, .22, SLEEVE, TX.camo);
+        if (k < .82) for (const x of [-.014,.016]) R.box(x, .033, -.01, .022, .012, .012, [1,1,1], 0, .8); R.pop(); }
+    }
+    R.pop();
+  }
+  function drawKnife(cam) {
+    const s = S.p.stab; R.viewmodel(); R.push(); R.translate(cam.x, cam.y, cam.z); R.rotY(cam.yaw); R.rotX(cam.pitch);
+    R.translate(.16 - s*.5, -.17 + s*.15, -.42 - s*.5); R.rotY(.3 + s); R.rotX(.2);
+    R.box(0, 0, -.14, .012, .045, .18, [.85,.88,.92], TX.metal, .2); R.box(0, 0, -.035, .02, .07, .02, [.3,.3,.3], TX.metal); R.box(0, 0, .02, .03, .04, .09, [.15,.12,.1], TX.wood);
+    hand(0, -.02, .03); R.box(.03, -.05, .17, .075, .075, .24, SLEEVE, TX.camo); R.pop();
   }
   function drawClaws(cam) {
     const p = S.p; R.viewmodel(); R.push(); R.translate(cam.x, cam.y, cam.z); R.rotY(cam.yaw); R.rotX(cam.pitch);
