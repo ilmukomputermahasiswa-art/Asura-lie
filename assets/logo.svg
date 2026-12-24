@@ -12,8 +12,8 @@
  <g fill="none" stroke="#ff4a3a" stroke-width="6" stroke-linecap="round" opacity=".9"><path d="M46 14q16 12 14 34" stroke-dasharray="14 12"/><path d="M62 0q28 22 24 62" stroke-dasharray="18 16"/></g>
 </g>
 <g font-family="Impact,'Arial Narrow',sans-serif" font-weight="900" text-anchor="middle">
- <text x="324" y="276" font-size="78" fill="#a01510" textLength="520">SINYAL HILANG</text>
- <text x="320" y="272" font-size="78" fill="url(#g)" textLength="520">SINYAL HILANG</text>
+ <text x="324" y="276" font-size="78" fill="#a01510" textLength="520">LOST SIGNAL</text>
+ <text x="320" y="272" font-size="78" fill="url(#g)" textLength="520">LOST SIGNAL</text>
 </g>
 <rect x="40" y="246" width="560" height="4" fill="#000" opacity=".55"/><rect x="40" y="262" width="560" height="2" fill="#000" opacity=".45"/>
 <text x="320" y="318" font-family="Arial,sans-serif" font-size="20" letter-spacing="9" text-anchor="middle" fill="#d9b8b0">SURVIVAL HORROR · meoww</text>

@@ -1,15 +1,15 @@
 {
-  "name": "sinyal-hilang",
-  "productName": "SINYAL HILANG",
-  "version": "5.0.0",
+  "name": "lost-signal",
+  "productName": "LOST SIGNAL",
+  "version": "5.1.0",
   "description": "Survival horror 3D",
   "author": "meoww",
   "main": "main.js",
   "devDependencies": { "electron": "33.2.0", "electron-builder": "25.1.8" },
   "build": {
-    "appId": "id.meoww.sinyalhilang",
+    "appId": "id.meoww.lostsignal",
     "files": ["main.js", "app/**"],
-    "win": { "target": "zip", "artifactName": "SinyalHilang-Windows.zip" },
-    "mac": { "target": { "target": "zip", "arch": ["universal"] }, "identity": null, "artifactName": "SinyalHilang-Mac.zip" }
+    "win": { "target": "zip", "artifactName": "LostSignal-Windows.zip" },
+    "mac": { "target": { "target": "zip", "arch": ["universal"] }, "identity": null, "artifactName": "LostSignal-Mac.zip" }
   }
 }

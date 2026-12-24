@@ -3,34 +3,32 @@
 const Dialog = (() => {
   // warna nama, kulit, rambut, penutup kepala, baju, ciri
   const CAST = {
-    'Kapten Arya':    ['#ffd76a','#c98e66','#1c130e','#49552f','#3f4a2c','beard'],
-    'Raka':           ['#8fd6a0','#d29a72','#241a12','#5b7040','#4a5c34',''],
-    'Dewi':           ['#8fc4ff','#d9a47e','#3b1d10','#43546a','#384658','long'],
-    'Bima':           ['#e0b36a','#a8704c','#0f0c0a',null,'#6a5a34','big'],
-    'Sari':           ['#ffffff','#dcae8a','#14100e','#d8d8d0','#c4c4ba','long cross'],
-    'Jaka':           ['#ff9d76','#d7a17a','#2a1c10','#6a4630','#7a4c34','young'],
-    'Dr. Laras':      ['#9ff0e0','#e0b292','#4a3426',null,'#e8eef0','long glasses'],
-    'Jenderal Surya': ['#ff5a4a','#b9876c','#b8b8b0','#26331f','#2c3a22','old general'],
-    'Pilot Garuda-2': ['#7fd8ff','#c99a74','#222','#2d6f8a','#2b4a56','pilot'],
-    'Komando':        ['#ff7b6b','#222','#111','#181818','#141414','shadow'],
-    'Nisa':           ['#ffb6d9','#e6b08c','#2a1a10',null,'#d9567f','long young'],
-    'Lintang':        ['#c8b6ff','#d9a47e','#3b1d10',null,'#8fb8b0','long'],
-    'Pak Darto':      ['#e8c48a','#a87650','#c8c8c0',null,'#6a5a3a','old beard'],
-    'Suster Wulan':   ['#ffc7c7','#e0b292','#15100c','#eeeee8','#e4ecec','long cross'],
-    'Kopral Jaya':    ['#a9d27a','#c98e66','#17110c','#2c3a22','#3a4a30','young'],
-    'Dimas':          ['#b7d8ff','#d6b09a','#1a130d',null,'#9fb4c8','young'],
-    'Warga':          ['#d8cfae','#c08a62','#20160f',null,'#6a5a50',''],
+    'Captain Cole':    ['#ffd76a','#c98e66','#1c130e','#49552f','#3f4a2c','beard'],
+    'Ryan':           ['#8fd6a0','#d29a72','#241a12','#5b7040','#4a5c34',''],
+    'Diana':           ['#8fc4ff','#d9a47e','#3b1d10','#43546a','#384658','long'],
+    'Ben':           ['#e0b36a','#a8704c','#0f0c0a',null,'#6a5a34','big'],
+    'Dr. Laura':      ['#9ff0e0','#e0b292','#4a3426',null,'#e8eef0','long glasses'],
+    'General Stone': ['#ff5a4a','#b9876c','#b8b8b0','#26331f','#2c3a22','old general'],
+    'Eagle-2 Pilot': ['#7fd8ff','#c99a74','#222','#2d6f8a','#2b4a56','pilot'],
+    'Command':        ['#ff7b6b','#222','#111','#181818','#141414','shadow'],
+    'Nina':           ['#ffb6d9','#e6b08c','#2a1a10',null,'#d9567f','long young'],
+    'Lily':        ['#c8b6ff','#d9a47e','#3b1d10',null,'#8fb8b0','long'],
+    'Tom':      ['#e8c48a','#a87650','#c8c8c0',null,'#6a5a3a','old beard'],
+    'Nurse Wendy':   ['#ffc7c7','#e0b292','#15100c','#eeeee8','#e4ecec','long cross'],
+    'Corporal Jay':    ['#a9d27a','#c98e66','#17110c','#2c3a22','#3a4a30','young'],
+    'Danny':          ['#b7d8ff','#d6b09a','#1a130d',null,'#9fb4c8','young'],
+    'Survivor':          ['#d8cfae','#c08a62','#20160f',null,'#6a5a50',''],
   };
   const LOOK = {
-    'Kapten Arya':{ col:[.5,.56,.34], face:'face1', gun:'ar7' }, 'Dr. Laras':{ col:[.94,.96,1], face:'face3', npc:'coat' },
-    'Jenderal Surya':{ col:[.3,.44,.24], face:'face2', npc:'general', scale:1.06 },
+    'Captain Cole':{ col:[.5,.56,.34], face:'face1', gun:'ar7' }, 'Dr. Laura':{ col:[.94,.96,1], face:'face3', npc:'coat' },
+    'General Stone':{ col:[.3,.44,.24], face:'face2', npc:'general', scale:1.06 },
   };
-  LOOK.Nisa = { col:[1,.5,.68], face:'face3', npc:'coat', scale:.62 };
-  LOOK.Lintang = { col:[.66,.9,.84], face:'face3', npc:'coat', scale:.96 };
-  LOOK['Pak Darto'] = { col:[.5,.42,.28], face:'face2', npc:'coat' };
-  LOOK['Suster Wulan'] = { col:[.95,.98,.98], face:'face3', npc:'coat' };
-  LOOK['Kopral Jaya'] = { col:[.36,.46,.3], face:'face1' };
-  LOOK.Dimas = { col:[.62,.72,.86], face:'face1', npc:'coat' };
+  LOOK.Nina = { col:[1,.5,.68], face:'face3', npc:'coat', scale:.62 };
+  LOOK.Lily = { col:[.66,.9,.84], face:'face3', npc:'coat', scale:.96 };
+  LOOK['Tom'] = { col:[.5,.42,.28], face:'face2', npc:'coat' };
+  LOOK['Nurse Wendy'] = { col:[.95,.98,.98], face:'face3', npc:'coat' };
+  LOOK['Corporal Jay'] = { col:[.36,.46,.3], face:'face1' };
+  LOOK.Danny = { col:[.62,.72,.86], face:'face1', npc:'coat' };
   LOOK.Warga = { col:[.55,.45,.38], face:'face2', npc:'coat' };
   for (const m of SQUAD) LOOK[m.name] = { col:m.col, face:m.face, gun:m.gun };
   const faces = {};
@@ -41,7 +39,7 @@ const Dialog = (() => {
     const c = CAST[who];
     r(0,0,32,32,'#15161b');
     if (!c) {
-      if (who === 'Narator') { r(7,7,18,18,'#5a1612'); r(10,10,12,9,'#d8cfae'); r(12,19,8,4,'#d8cfae'); r(12,13,3,3,'#e02010'); r(17,13,3,3,'#e02010'); }
+      if (who === 'Narrator') { r(7,7,18,18,'#5a1612'); r(10,10,12,9,'#d8cfae'); r(12,19,8,4,'#d8cfae'); r(12,13,3,3,'#e02010'); r(17,13,3,3,'#e02010'); }
       else { r(8,5,16,22,'#d8cfae'); for (let y = 9; y < 24; y += 3) r(10,y,12,1,'#4a443c'); r(10,6,8,2,'#8e1a12'); }
       return faces[who] = cv.toDataURL();
     }
@@ -69,14 +67,33 @@ const Dialog = (() => {
   const root = document.getElementById('dialog'), $ = s => root.querySelector(s);
   let lines = [], at = 0, shown = 0, timer = null, done = null, full = '';
   let actors = [], horde = [], center = { x:0, z:0 }, fwd = 0, shot = null, boom = 0, speaker = null, saved = null, cabin = false, phone = false;
-  const REMOTE = ['Dr. Laras','Jenderal Surya','Pilot Garuda-2','Nisa','Komando','Lintang'];
+  const REMOTE = ['Dr. Laura','General Stone','Eagle-2 Pilot','Nina','Command','Lily'];
 
   // ---------- panggung ----------
-  function setStage(cast, at) {
-    const info = World.info, p = at ? World.free(at.x - Math.sin(at.yaw)*2.5, at.z - Math.cos(at.yaw)*2.5) : World.free(info.start[0], info.start[1] - 3);
-    cabin = World.key === 'kabin'; center = cabin ? { x:0, z:0 } : p; fwd = at ? at.yaw : info.start[2]; actors = []; horde = []; boom = 0; shot = null; saved = null; phone = false; memory(false);
-    ['Raka', ...cast.filter(n => n !== 'Raka')].forEach((name, i) => addActor(name, i));
+  // pose = adegan dengan posisi tetap (mis. sesudah helikopter jatuh)
+  function setStage(cast, pose) {
+    const info = World.info, p = pose ? pose.center : World.free(info.start[0], info.start[1] - 3);
+    cabin = World.key === 'kabin'; center = cabin ? { x:0, z:0 } : p; fwd = info.start[2]; reset();
+    ['Ryan', ...cast.filter(n => n !== 'Ryan')].forEach((name, i) => addActor(name, i));
+    if (!pose) return;
+    for (const a of actors) {
+      const f = FALLEN.find(f => f[0] === a.name), q = a.name === 'Ryan' ? pose.ryan : f && [f[1], f[2], f[3]];
+      if (q) { [a.x, a.z, a.yaw] = q; a.home = a.yaw; a.tz = undefined; a.gun = null; }
+      if (pose.down?.includes(a.name)) a.fall = 1;
+      if (pose.kneel?.includes(a.name)) a.kneel = true;
+    }
   }
+  // percakapan di tengah permainan: semua tetap di tempatnya, saling berhadapan
+  function setTalk(player, other) {
+    cabin = false; fwd = player.yaw; reset();
+    const me = addActor('Ryan'), them = addActor(other.name);
+    Object.assign(me, { x:player.x, z:player.z, tz:undefined, gun:null });
+    Object.assign(them, { x:other.x, z:other.z, tz:undefined, gun:null });
+    if (Math.hypot(me.x - them.x, me.z - them.z) < 1.5) { const a = Math.atan2(me.x - them.x, me.z - them.z), x = them.x + Math.sin(a)*1.6, z = them.z + Math.cos(a)*1.6; if (!World.blocked(x, z, .3)) { me.x = x; me.z = z; } }
+    me.yaw = me.home = Math.atan2(them.x - me.x, them.z - me.z); them.yaw = them.home = Math.atan2(me.x - them.x, me.z - them.z);
+    center = { x:(me.x + them.x)/2, z:(me.z + them.z)/2 };
+  }
+  function reset() { actors = []; horde = []; boom = 0; shot = null; saved = null; phone = false; memory(false); }
   function addActor(name, i = actors.length) {
     if (!LOOK[name] || actors.some(a => a.name === name)) return actors.find(a => a.name === name);
     let a;
@@ -92,14 +109,14 @@ const Dialog = (() => {
     Object.assign(a, { name, ...LOOK[name], walk:0, cine:1, home:a.yaw, head:0, scale:LOOK[name].scale }); if (cabin) a.gun = null;
     actors.push(a); return a;
   }
-  const memory = on => R.canvas.classList.toggle('memory', on);
+  const memory = on => R.tint = on ? 2 : 0;
   function act(o) {
     if (!o) return;
     if (o.memory) { if (!saved) saved = { actors, horde }; actors = []; horde = []; o.memory.forEach((n, i) => addActor(n, i)); memory(true); speaker = actors.find(a => a.name === lines[at][0]) || null; }
     if (o.now && saved) { ({ actors, horde } = saved); saved = null; memory(false); speaker = actors.find(a => a.name === lines[at][0]) || actors[0]; }
     if (o.music) SFX.music(o.music);
     if (o.enter) { const a = addActor(o.enter); if (a) { a.x = center.x + .6; a.z = center.z - 3.4; a.tz = center.z - 1.6; if (World.blocked(a.x, a.z, .35)) a.z = a.tz; a.yaw = a.home = 0; speaker = a; } }
-    for (const key of ['die','kneel']) if (o[key]) { const a = addActor(o[key]); if (a) { if (key === 'die') { a.dying = 0; SFX.music('farewell'); } else a.kneel = true; speaker = a; } }
+    for (const key of ['die','kneel']) if (o[key]) { const a = addActor(o[key]); if (a) { if (key === 'die') { a.dying = a.fall || 0; SFX.music('farewell'); } else a.kneel = true; speaker = a; } }
     if (o.horde) for (let i = 0; i < o.horde; i++) {
       const q = World.free(center.x + (Math.random()-.5)*12, center.z - 7 - Math.random()*7);
       horde.push({ type:['walker','walker','runner','screamer','bomber','crawler'][i % 6], id:i+1, x:q.x, z:q.z, yaw:0, walk:i, cool:0, flash:0, slow:0 });
@@ -113,21 +130,21 @@ const Dialog = (() => {
     speaker = actors.find(a => a.name === who) || null;
     shot = { t:0, side: at % 2 ? 1 : -1, type: at % 4 };
     act(l[3]);
-    // bicara jarak jauh: Raka mengangkat telepon satelit
+    // bicara jarak jauh: Ryan mengangkat telepon satelit
     const far = !saved && !speaker && REMOTE.includes(who);
-    phone = !saved && (far || (who === 'Raka' && phone));
-    if (far || (who === 'Raka' && phone)) speaker = actors.find(a => a.name === 'Raka') || null;
+    phone = !saved && (far || (who === 'Ryan' && phone));
+    if (far || (who === 'Ryan' && phone)) speaker = actors.find(a => a.name === 'Ryan') || null;
     if (phone && far) SFX.tick();
-    for (const a of actors) a.phone = phone && a.name === 'Raka';
+    for (const a of actors) a.phone = phone && a.name === 'Ryan';
     if (speaker) speaker.gesture = at % 4;
     full = T(l[1], l[2]);
-    $('img').src = portrait(who); const name = $('b'); name.textContent = (phone && who !== 'Raka' ? '📡 ' : '') + nameOf(who); name.style.color = color(who);
+    $('img').src = portrait(who); const name = $('b'); name.textContent = (phone && who !== 'Ryan' ? '📡 ' : '') + nameOf(who); name.style.color = color(who);
     $('small').textContent = `${at+1}/${lines.length} · ${T('ketuk untuk lanjut','tap to continue')}`;
     const out = $('p'), voice = 300 + [...who].reduce((s, ch) => s + ch.charCodeAt(0), 0) % 500;
     shown = 0; out.textContent = ''; clearInterval(timer);
     timer = setInterval(() => {
       out.textContent = full.slice(0, ++shown);
-      if (shown % 3 === 0 && who !== 'Narator') SFX.blip(voice);
+      if (shown % 3 === 0 && who !== 'Narrator') SFX.blip(voice);
       if (shown >= full.length) { clearInterval(timer); timer = null; }
     }, 24);
   }
@@ -166,7 +183,7 @@ const Dialog = (() => {
       a.head += (head - a.head)*Math.min(1, dt*5);
       a.talk = a === speaker && !!timer && a.fall === undefined && !a.phone;
       drawSoldier(a, time);
-      if (a.name === 'Raka' && a.phone && speaker === a) R.box(a.x, 2.35 + Math.sin(time*4)*.05, a.z, .12, .12, .12, [.3,1,.5], 0, 1);
+      if (a.name === 'Ryan' && a.phone && speaker === a) R.box(a.x, 2.35 + Math.sin(time*4)*.05, a.z, .12, .12, .12, [.3,1,.5], 0, 1);
     }
     for (const z of horde) {
       if (Math.hypot(z.x - center.x, z.z - center.z) > 3.5) { const d = Math.hypot(center.x - z.x, center.z - z.z); World.move(z, (center.x - z.x)/d*dt*1.3, (center.z - z.z)/d*dt*1.3, .35); z.walk += dt*5; }
@@ -207,5 +224,5 @@ const Dialog = (() => {
     if (!done) return;
     if (e.code === 'Escape') finish(); else if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); next(); }
   });
-  return { play, portrait, color, setStage, render, look: n => LOOK[n], get open() { return !!done; } };
+  return { play, portrait, color, setStage, setTalk, render, look: n => LOOK[n], get open() { return !!done; } };
 })();

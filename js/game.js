@@ -16,6 +16,15 @@ const Game = (() => {
     { name:['MUSTAHIL','IMPOSSIBLE'], dmg:2.5, hp:1.6, spd:1.16,drop:.18, bandage:0, pill:0 },
   ];
   const ITEMS = { phone:['Telepon satelit','Satellite phone'], fuel:['Jeriken bensin','Fuel can'], fuse:['Sekring','Fuse'], medicine:['Sampel penawar','Cure sample'], tape:['Data rekaman','Data tape'], valve:['Katup','Valve'], card:['Kartu akses','Access card'] };
+  // pilihan grafis: makin rendah makin ringan
+  const QUALITY = {
+    low:    { height:230, reach:.75, rain:[55,85],   fx:70,  zdist:26, zcap:13, lights:5 },
+    medium: { height:300, reach:1,   rain:[100,150], fx:160, zdist:36, zcap:19, lights:7 },
+    high:   { height:480, reach:1.2, rain:[170,260], fx:300, zdist:48, zcap:27, lights:8 },
+  };
+  const level = () => QUALITY[Store.data.gfx] ? Store.data.gfx : Store.data.autoLevel || ('ontouchstart' in window ? 'medium' : 'high');
+  const quality = () => QUALITY[level()];
+  const applyGfx = () => { const q = quality(); R.height = q.height; R.reach = q.reach; };
   const input = { mx:0, mz:0, fire:false, sprint:false, aim:false, pressed:new Set() };
   let S = null;
   const hooks = { say(){}, win(){}, lose(){}, toast(){}, scene(){} };
@@ -38,20 +47,25 @@ const Game = (() => {
 
   // ---------- peta ----------
   function enterMap(map) {
+    const back = S.map === 'ruang' && map !== 'ruang';
+    if (S.map) S.memo[S.map] = { npcs:S.npcs, supplies:S.supplies, doc:S.doc };
     World.load(map); S.map = map;
-    const info = World.info, st = World.free(info.start[0], info.start[1]), p = S.p;
-    p.x = st.x; p.z = st.z; p.yaw = info.start[2]; p.pitch = 0; p.y = 0; p.vy = 0; p.hidden = null;
+    const info = World.info, p = S.p, door = info.door;
+    // keluar dari ruangan = muncul di depan pintu yang tadi dimasuki
+    const st = back && door ? World.free(door.x + Math.sin(door.a)*1.9, door.z + Math.cos(door.a)*1.9) : World.free(info.start[0], info.start[1]);
+    p.x = st.x; p.z = st.z; p.yaw = back && door ? door.a + Math.PI : info.start[2]; p.pitch = 0; p.y = 0; p.vy = 0; p.hidden = null;
     const room = y => World.ray(p.x, 1.6, p.z, -Math.sin(y), 0, -Math.cos(y), 30);
     if (room(p.yaw) < 5) p.yaw = [0,1,2,3].map(i => i*Math.PI/2).sort((a, b) => room(b) - room(a))[0];
-    S.zombies = []; S.chasers = []; S.supplies = []; S.drops = []; S.corpses = []; S.spits = []; S.nades = []; S.rockets = []; S.beams = []; S.glows = []; S.fx = []; S.npcs = []; S.doc = null; S.chase = false; S.crate = S.ammo = null;
+    S.zombies = []; S.chasers = []; S.drops = []; S.corpses = []; S.spits = []; S.nades = []; S.rockets = []; S.beams = []; S.glows = []; S.fx = []; S.chase = false; S.crate = S.ammo = null;
     S.env = map === 'ruang' ? 'ruang' : S.ch.env;
-    const ch = S.ch, indoor = !!World.info.indoor;
+    const ch = S.ch, indoor = !!World.info.indoor, memo = S.memo[map];
     SFX.weather(map === 'ruang' && !ch.weather ? null : ch.weather || 'malam', indoor);
-    if (map !== 'ruang' && !ch.zombie) {
+    S.npcs = memo?.npcs || []; S.supplies = memo?.supplies || []; S.doc = memo?.doc || null;
+    if (!memo && map !== 'ruang' && !ch.zombie) {
       for (const [kind, n] of [['bandage', S.diff < 3 ? 2 : 1], ['pill', 1], ['battery', 3]]) for (let i = 0; i < n; i++) S.supplies.push({ kind, ...World.randomSpot(p.x, p.z, 8) });
       if (ch.doc && !Store.data.docs5[S.index]) S.doc = World.randomSpot(p.x, p.z, 18, 36);
-      // warga yang bersembunyi: meramaikan dan memberi petunjuk
-      for (let i = 0; i < (ch.folk || 0); i++) { const q = World.randomSpot(p.x, p.z, 4, 16); S.npcs.push(folk(q.x, q.z, i)); }
+      // warga di tempat yang tetap (paling banyak 3 orang per peta, termasuk pemberi misi)
+      (info.folk || []).slice(0, ch.folk || 0).forEach(([x, z], i) => { const q = World.free(x, z); S.npcs.push(folk(q.x, q.z, i)); });
     }
     if (ch.survival) { S.crate = World.free(p.x - 7, p.z - 6); S.ammo = World.free(p.x + 7, p.z - 6); }
   }
@@ -63,7 +77,7 @@ const Game = (() => {
     ['Tanda biru itu tujuanmu. Jangan kelamaan di sini.','The blue marker is where you need to go. Don\'t linger.'],
     ['Aku dengar siaran pemerintah. Katanya cuma banjir. Bohong.','I heard the government broadcast. Just a flood, they said. Lies.'],
   ];
-  const folk = (x, z, i) => ({ name:'Warga', x, z, yaw:Math.random()*6, col:[[.55,.4,.3],[.35,.45,.6],[.6,.55,.45],[.5,.3,.35]][i % 4], face:'face' + (i % 3 + 1), npc:'coat', cine:1, sit: i % 2, bark:i + (Math.random()*6|0) });
+  const folk = (x, z, i) => ({ name:'Survivor', x, z, yaw:Math.atan2(World.info.start[0] - x, World.info.start[1] - z), col:[[.55,.4,.3],[.35,.45,.6],[.6,.55,.45],[.5,.3,.35]][i % 4], face:'face' + (i % 3 + 1), npc:'coat', cine:1, bark:i*3 });
 
   function start(ch, index, opt = {}) {
     const diff = Store.data.diff;
@@ -72,7 +86,7 @@ const Game = (() => {
     p.hp = p.max;
     p.guns = ch.zombie ? [claws()] : [...(ch.survival ? Store.data.load : ch.guns).map(gun), fists()];
     S = { ch, index, diff, p, t:0, st:-1, kills:0, spawnT:4, growlT:2, flowT:0, over:false, evac:null, id:1, shake:0, hit:0, boss:null, gotDoc:false, anim:null, fade:1,
-      phone:null, flash:0, boltT:5, heart:0, breath:2, amb:4, supplyT:35, points:500, box:{ state:'idle', t:0, id:'ar7', uses:0 }, lvl:Math.min(4, 1 + index/2 | 0) };
+      phone:null, flash:0, boltT:5, heart:0, breath:2, amb:4, supplyT:35, points:500, box:{ state:'idle', t:0, id:'ar7', uses:0 }, memo:{}, map:null, lvl:Math.min(4, 1 + index/2 | 0) };
     // pulihkan keadaan bila mulai dari tengah bab: peta terakhir dan barang yang sudah didapat
     let map = ch.map; const got = [];
     for (let i = 0; i < (opt.stage || 0); i++) { const m = ch.stages[i]; if (m.type === 'door') map = m.to; if (m.type === 'loot') got.push(m.gun); if (WEAPONS[m.npc?.give]) got.push(m.npc.give); }
@@ -91,14 +105,18 @@ const Game = (() => {
     S.chasers = []; S.chase = false;
     const p = S.p, indoorRoom = S.map === 'ruang';
     if (m.type === 'collect') for (let i = 0; i < m.n; i++) {
-      let q, k = 0; do { q = m.near ? (indoorRoom ? World.free(3, -3.4) : spot(3, 9)) : spot(12, 40); } while (!m.near && k++ < 30 && S.items.some(it => near(it, q) < 14));
+      let q, k = 0; do { q = m.at ? World.free(...m.at) : m.near ? (indoorRoom ? World.free(3, -3.4) : spot(3, 9)) : spot(12, 40); } while (!m.near && k++ < 30 && S.items.some(it => near(it, q) < 14));
       S.items.push({ type:'pick', kind:m.item, x:q.x, z:q.z });
     }
     if (m.type === 'gen') for (let i = 0; i < m.n; i++) { let q, k = 0; do { q = spot(12, 36); } while (k++ < 30 && S.items.some(it => near(it, q) < 14)); S.items.push({ type:'gen', x:q.x, z:q.z, on:false }); }
-    if (m.type === 'talk') { const q = indoorRoom ? World.free(0, -3) : spot(6, 16); const n = npc(m.npc.name, q.x, q.z); n.quest = m; S.npcs = S.npcs.filter(o => o.name !== n.name); S.npcs.push(n); S.items.push({ type:'mark', x:q.x, z:q.z, npc:n }); }
-    if (m.type === 'loot') { const q = spot(5, 14); S.items.push({ type:'loot', gun:m.gun, x:q.x, z:q.z }); }
-    if (m.type === 'door') { const q = indoorRoom ? World.free(0, 7) : spot(14, 30); S.items.push({ type:'door', x:q.x, z:q.z }); }
-    if (m.type === 'goto' || m.type === 'escape') S.items.push({ type:'goal', heli:m.heli, ...(m.heli ? heliSpot() : spot(26, 45)) });
+    if (m.type === 'talk') {   // orang yang sama tetap di tempatnya, tidak pindah-pindah
+      let n = S.npcs.find(o => o.name === m.npc.name);
+      if (!n) { const at = World.info.meet, q = indoorRoom ? World.free(0, -3) : at ? World.free(...at) : spot(6, 16); n = npc(m.npc.name, q.x, q.z); S.npcs.push(n); }
+      n.fall = undefined; S.items.push({ type:'mark', x:n.x, z:n.z, npc:n });
+    }
+    if (m.type === 'loot') { const q = m.at ? World.free(...m.at) : spot(5, 14); S.items.push({ type:'loot', gun:m.gun, x:q.x, z:q.z }); }
+    if (m.type === 'door') { const d = World.info.door || spot(14, 30); S.items.push({ type:'door', x:d.x, z:d.z, a:d.a || 0 }); }
+    if (m.type === 'goto' || m.type === 'escape') { const ex = !m.heli && World.info.exit; S.items.push({ type:'goal', heli:m.heli, a:ex ? ex.a : 0, site:!!ex, ...(m.heli ? heliSpot() : ex ? { x:ex.x, z:ex.z } : spot(26, 45)) }); }
     if (m.heli && !S.evac && m.type !== 'survive') S.evac = { h:14, ...heliSpot() };
     if (m.type === 'boss') S.boss = spawn(m.boss, World.free(p.x, p.z - 18));
     if (to === undefined) { SFX.power(); hooks.toast(tr(m.text)); }
@@ -110,8 +128,18 @@ const Game = (() => {
     return { ...look, name, x, z, yaw:Math.atan2(S.p.x - x, S.p.z - z), cine:1, gun:null };
   }
 
+  // muncul di belakang pemain atau di balik tembok, bukan mendadak di depan mata
+  function unseen(min, max) {
+    const p = S.p; let q;
+    for (let k = 0; k < 40; k++) {
+      q = spot(min, max);
+      const a = Math.atan2(-(q.x - p.x), -(q.z - p.z)) - p.yaw;
+      if (Math.cos(a) < .25 || !World.visible(p, q)) break;
+    }
+    return q;
+  }
   function spawn(type, at) {
-    const Z = ZTYPES[type], p = at || spot(17, 34);
+    const Z = ZTYPES[type], p = at || unseen(17, 34);
     const k = DIFF[S.diff].hp*(type === 'boss' ? .4 : 1);
     const z = { id:S.id++, type, x:p.x, z:p.z, yaw:0, walk:Math.random()*6, hp:Z.hp*k, max:Z.hp*k, cool: Z.human ? 1.5 : 0, flash:0, rage:0, slow:0, burn:0, skill:3+Math.random()*3, shots:0, fx:0, rise: Z.human ? 0 : 1 };
     S.zombies.push(z); return z;
@@ -144,7 +172,7 @@ const Game = (() => {
     if (S.ch.zombie) S.p.hp = Math.min(S.p.max, S.p.hp + 25);
   }
   function burst(x, y, z, c, n, speed = 3) {
-    for (let i = 0; i < n && S.fx.length < 300; i++)
+    for (let i = 0; i < n && S.fx.length < quality().fx; i++)
       S.fx.push({ x, y, z, vx:(Math.random()-.5)*speed, vy:Math.random()*speed, vz:(Math.random()-.5)*speed, c, life:.5+Math.random()*.4, s:.07+Math.random()*.08 });
   }
   function explode(x, z, radius, zdmg, pdmg) {
@@ -251,7 +279,7 @@ const Game = (() => {
     const it = S.items.find(i => near(i, p) < (i.type === 'door' ? 2.4 : 2.2) && i.type !== 'goal');
     if (it?.type === 'mark') return { text:`${T('Bicara dengan','Talk to')} ${nameOf(it.npc.name)}`, run() {
       S.items = []; const q = m.npc; SFX.buy();
-      hooks.scene(q.lines, it.npc.name, () => {
+      hooks.scene(q.lines, it.npc, () => {
         if (WEAPONS[q.give]) { addGun(q.give); hooks.toast(`+ ${WEAPONS[q.give].name}`); }
         else if (q.give === 'ammo') { refill(); hooks.toast(T('+ Amunisi','+ Ammo')); }
         else if (q.give) { p[q.give] = Math.min(5, p[q.give] + 2); hooks.toast('+2 ' + (q.give === 'pill' ? 'Painkiller' : T('Perban','Bandage'))); }
@@ -259,13 +287,13 @@ const Game = (() => {
         nextStage();
       }); } };
     if (it?.type === 'loot') return { text:T('Ambil senjata dari mayat','Take the weapon from the body'), run() { S.items = []; addGun(it.gun); SFX.reload(); hooks.toast(`+ ${WEAPONS[it.gun].name}`); S.corpses.push({ soldier:1, x:it.x, z:it.z }); S.progress = 1; } };
-    if (it?.type === 'pick') return { text:`${T('Ambil','Take')} ${T(...ITEMS[it.kind])}`, run() { S.items.splice(S.items.indexOf(it), 1); S.progress++; SFX.buy(); if (it.kind === 'phone') ring(3, 'Raka'); if (it.kind === 'tape') SFX.whisper(0); } };
+    if (it?.type === 'pick') return { text:`${T('Ambil','Take')} ${T(...ITEMS[it.kind])}`, run() { S.items.splice(S.items.indexOf(it), 1); S.progress++; SFX.buy(); if (it.kind === 'phone') ring(3, 'Ryan'); if (it.kind === 'tape') SFX.whisper(0); } };
     if (it?.type === 'gen' && !it.on) return { text:T('Nyalakan','Activate'), run() { it.on = true; S.progress++; SFX.power(); SFX.roar(.4); for (let i = 0; i < 2; i++) spawn(pickType()); } };
     if (it?.type === 'door') return { text:T('Buka pintu','Open the door'), run() { S.anim = { kind:'door', t:0, dur:2.4, to:m.to }; p.reloading = 0; input.aim = input.fire = false; S.chasers = []; S.chase = false; SFX.door(); } };
     const locker = World.info.lockers.find(l => near(l, p) < 1.7);
     if (locker && S.chasers.length) return { text:T('Sembunyi di loker','Hide in locker'), run() { p.hidden = { x:p.x, z:p.z, seen: S.chasers.some(c => c.chase && near(c, p) < 4) }; p.x = locker.x; p.z = locker.z; p.y = 0; SFX.door(); } };
     const who = S.npcs.find(n => n.bark !== undefined && near(n, p) < 2);
-    if (who) return { text:T('Bicara','Talk'), run() { hooks.say('Warga', T(...BARKS[who.bark++ % BARKS.length])); } };
+    if (who) return { text:T('Bicara','Talk'), run() { hooks.say('Survivor', T(...BARKS[who.bark++ % BARKS.length])); } };
     if (S.crate && near(S.crate, p) < 2.8) {
       const box = S.box;
       if (box.state === 'spin') return { text:T('Gacha berputar...','Spinning...'), run() {} };
@@ -273,11 +301,11 @@ const Game = (() => {
         const slot = p.cur < p.guns.length - 1 ? p.cur : 0; p.guns[slot] = gun(box.id); p.guns[slot].reserve = w.res; p.cur = slot; p.reloading = 0; p.cool = .3; box.state = 'idle'; SFX.buy();
         if (++box.uses >= 3) { box.uses = 0; S.crate = World.randomSpot(p.x, p.z, 16, 40); hooks.toast(T('Kotak Gacha pindah!','The Gacha Box moved!')); } } }; }
       return { text:T('Gacha Senjata — 950 poin','Weapon Gacha — 950 pts'), run() {
-        if (S.points < 950) return hooks.say('Sistem', T('Poin belum cukup.','Not enough points.'));
+        if (S.points < 950) return hooks.say('System', T('Poin belum cukup.','Not enough points.'));
         S.points -= 950; SFX.buy(); box.state = 'spin'; box.t = 2.6; box.next = 0; } };
     }
     if (S.ammo && near(S.ammo, p) < 2.8) return { text:T('Isi amunisi — 500 poin','Refill ammo — 500 pts'), run() {
-      if (S.points < 500) return hooks.say('Sistem', T('Poin belum cukup.','Not enough points.'));
+      if (S.points < 500) return hooks.say('System', T('Poin belum cukup.','Not enough points.'));
       S.points -= 500; SFX.buy(); p.nades = 2; for (const g of p.guns) if (g.res) { g.reserve = g.res; g.ammo = g.mag; } } };
     return null;
   }
@@ -292,7 +320,7 @@ const Game = (() => {
   function startHeal(kind) {
     const p = S.p;
     if (p.healing || p.hidden || S.ch.zombie) return;
-    if (p[kind] <= 0) return hooks.toast(T(`${SUP[kind][0]} habis!`, `No ${SUP[kind][1].toLowerCase()} left!`));
+    if (p[kind] <= 0) return hooks.toast(kind === 'bandage' ? T('Perban habis!','No bandages left!') : T('Painkiller habis!','No painkillers left!'));
     if (p.hp >= p.max && !(kind === 'bandage' && p.bleed)) return hooks.toast(T('Darah masih penuh.','Health is full.'));
     p.healing = { kind, t:0, dur: kind === 'bandage' ? 2.8 : 2, cue:0 }; p.reloading = 0; p.burst = 0; input.aim = false;
   }
@@ -322,7 +350,7 @@ const Game = (() => {
     if (p.nv && (p.bat -= 1.5*dt) <= 0) { if (p.spare > 0) { p.spare--; p.bat = 100; SFX.reload(); hooks.toast(T('Ganti baterai','Battery swapped')); } else { p.bat = 0; p.nv = false; hooks.toast(T('BATERAI HABIS','BATTERY DEAD')); } }
     for (const s of S.supplies) if (!s.got && near(s, p) < 1.5 && !p.hidden && take(s.kind)) s.got = true;
     S.supplies = S.supplies.filter(s => !s.got);
-    if ((S.supplyT -= dt) <= 0 && !S.ch.zombie && S.map !== 'ruang') { S.supplyT = 40; if (S.supplies.length < 9) S.supplies.push({ kind:S.boss ? 'ammo' : rand(['bandage','battery','battery','pill']), ...spot(10, 30) }); }
+    if ((S.supplyT -= dt) <= 0 && !S.ch.zombie && S.map !== 'ruang') { S.supplyT = 40; if (S.supplies.length < 9) S.supplies.push({ kind:S.boss ? 'ammo' : rand(['bandage','battery','battery','pill']), ...unseen(10, 30) }); }
   }
   function weatherTick(dt) {
     S.flash = Math.max(0, S.flash - dt*3);
@@ -338,7 +366,7 @@ const Game = (() => {
     if (!want.length && S.ch.survival && S.t > 120) want.push(['jagal','jangkung','merayap','pengantin','mekar'][(S.t/120|0) % 5]);
     if (want.length && (S.chaseWait -= dt) <= 0) {
       for (const type of want) if (!S.chasers.some(c => c.type === type)) {
-        const q = spot(20, 32); S.chasers = S.ch.survival ? [] : S.chasers;
+        const q = unseen(20, 32); S.chasers = S.ch.survival ? [] : S.chasers;
         S.chasers.push({ type, x:q.x, z:q.z, yaw:0, walk:0, cool:0, memory:0, goal:null, stuck:0, wake:2.5, stun:0, voice:0 });
         SFX[MON[type].sound](1, 0); SFX.stinger(); hooks.toast(T('SINYAL HILANG... SESUATU MENDEKAT','SIGNAL LOST... SOMETHING IS COMING'));
       }
@@ -437,7 +465,7 @@ const Game = (() => {
       } else {
         const late = S.ch.survival ? S.t/600 : Math.min(1, S.stT/90);
         const base = { kill:7, survive:9, hold:9, boss:4, gen:4, collect:3, goto:3, escape:3 }[m.type] || 2;
-        const cap = S.ch.survival ? Math.round(9 + late*18) : S.chasers.length ? 2 : !armed ? 2 : Math.round(base*(.8 + S.diff*.2));
+        const cap = S.ch.survival ? Math.min(quality().zcap, Math.round(9 + late*18)) : S.chasers.length ? 2 : !armed ? 2 : Math.round(base*(.8 + S.diff*.2));
         if ((S.spawnT -= dt) <= 0) { S.spawnT = Math.max(.7, 2.8 - late - S.lvl*.1); if (S.zombies.length < cap) spawn(armed ? pickType() : rand(['walker','crawler'])); }
       }
     }
@@ -489,7 +517,7 @@ const Game = (() => {
     if ((m.type === 'goto' || m.type === 'escape') && near(S.items[0], p) < (m.heli ? 4.5 : 2.6)) S.progress = 1;
     if (m.type === 'survive' || m.type === 'hide') S.progress = Math.min(S.stT, m.n);
     if (m.type === 'boss' && S.boss.hp <= 0) S.progress = 1;
-    if (S.ch.survival && m.n - S.stT < 25 && !S.evac) { S.evac = { h:30, ...heliSpot() }; hooks.say('Pilot Garuda-2', T('Saya di atas Anda!','I\'m right above you!')); }
+    if (S.ch.survival && m.n - S.stT < 25 && !S.evac) { S.evac = { h:30, ...heliSpot() }; hooks.say('Eagle-2 Pilot', T('Saya di atas Anda!','I\'m right above you!')); }
     if (S.evac) { S.evac.h = Math.max(1.6, S.evac.h - dt*2.4); if ((S.evac.snd = (S.evac.snd || 0) - dt) <= 0) { S.evac.snd = .11; SFX.heli(loud(S.evac)); } }
     if (S.ch.survival && S.stT >= m.n) { if (near(p, S.evac) >= 4.5) return; S.progress = m.n; return end(true); }
     if (S.progress >= m.n) nextStage();
@@ -565,16 +593,16 @@ const Game = (() => {
 
   // ---------- gambar ----------
   function drawRain(cam, t) {
-    const storm = S.ch.weather === 'badai', n = storm ? 260 : 170, slant = storm ? .22 : .06, col = [.45,.55,.72];
+    const storm = S.ch.weather === 'badai', n = quality().rain[storm ? 1 : 0], slant = storm ? .22 : .06, col = [.45,.55,.72], rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
     for (let i = 0; i < n; i++) {
       const x = cam.x + ((i*7.31) % 18) - 9, z = cam.z + ((i*11.77) % 18) - 9, y = 6 - ((t*(storm ? 13 : 10) + i*.737) % 6);
-      if (Math.hypot(x - cam.x, z - cam.z) < 1.1) continue;
-      R.beam([x + slant*(y - 3), y, z], [x + slant*(y - 2.6), y + .34, z], .008, col);
+      if (Math.abs(x - cam.x) < .8 && Math.abs(z - cam.z) < .8) continue;
+      R.streak(x + slant*(y - 3), y, z, x + slant*(y - 2.6), y + .34, z, .008, col, rx, rz);
     }
   }
   function drawSupplies() {
     for (const s of [...S.supplies, ...S.drops]) {
-      if (near(s, S.p) > 40 || (s.t !== undefined && s.t < 6 && Math.sin(s.t*14) > 0)) continue;
+      if (!inView(s, 34) || (s.t !== undefined && s.t < 6 && Math.sin(s.t*14) > 0)) continue;
       R.push(); R.translate(s.x, .3 + Math.sin(S.t*2 + s.x)*.05, s.z); R.rotY(S.t*1.2);
       if (s.kind === 'bandage') { R.cyl(0, 0, 0, .15, .15, .2, 10, 1, [.95,.93,.86], TX.cloth, .45); R.box(0, .11, 0, .14, .012, .05, [1,.1,.1], 0, 1); R.box(0, .112, 0, .05, .012, .14, [1,.1,.1], 0, 1); }
       else if (s.kind === 'pill') { R.cyl(0, 0, 0, .1, .1, .26, 8, 1, [1,.55,.1], TX.metal, .5); R.cyl(0, .17, 0, .11, .11, .07, 8, 1, [.95,.95,.95], 0, .6); }
@@ -582,6 +610,11 @@ const Game = (() => {
       else { R.box(0, 0, 0, .34, .2, .22, [.45,.55,.3], TX.paint, .35); for (let i = -1; i <= 1; i++) R.cyl(i*.09, .16, 0, .03, .01, .13, 6, 1, [1,.8,.3], TX.metal, .7); }
       R.pop();
     }
+  }
+  // jarak + di depan kamera; yang di belakang tidak perlu dibangun
+  function inView(o, max) {
+    const p = S.p, dx = o.x - p.x, dz = o.z - p.z, d = dx*dx + dz*dz;
+    return d < 9 || (d < max*max && -dx*Math.sin(p.yaw) - dz*Math.cos(p.yaw) > -1.5);
   }
   function marker(x, z, col) { R.box(x, 7, z, .07, 9, .07, col, 0, 1); }
   function drawItem(it) {
@@ -601,9 +634,9 @@ const Game = (() => {
       else R.cyl(0,0,0,.18,.18,.08,10,2,[.9,.82,.55],TX.metal,.6);
     } else if (it.type === 'gen') { R.box(0, .65, 0, 1.2, 1.2, .8, [.75,.6,.2], TX.paint); R.panel(0, .65, .41, 1, .45, [1,1,1], TX.hazard);
       R.box(.3, 1.35, 0, .22, .22, .22, it.on ? [.2,1,.3] : [1,.15,.1], 0, 1); if (!it.on) marker(0, 0, [1,.4,.1]); }
-    else if (it.type === 'door') {
-      for (const s of [-.85,.85]) R.box(s, 1.3, 0, .22, 2.6, .3, [.5,.36,.24], TX.wood); R.box(0, 2.72, 0, 1.92, .26, .3, [.5,.36,.24], TX.wood);
-      R.box(0, 1.28, 0, 1.48, 2.52, .1, [.8,.7,.6], TX.door, 0, { front:TX.door }); R.box(.5, 1.2, .08, .09, .09, .08, [1,.85,.4], 0, .8); R.box(0, 3.05, 0, .6, .18, .08, [.2,1,.4], 0, 1); marker(0, 0, [.3,1,.5]);
+    else if (it.type === 'door' || it.site) {
+      R.rotY(it.a); const k = .6 + Math.sin(t*5)*.4;
+      R.box(0, 2.72, .14, .7, .1, .05, [.2,1,.4], 0, 1); R.box(0, 8.5, .6, .07, 8, .07, [.3*k,k,.5*k], 0, 1); R.flat(0, .13, .5, 1.8, .5, [.2,.9,.4], 0, 0, 1);
     } else if (it.type === 'goal' && !it.heli) { marker(0, 0, [.25,.8,1]); R.rotY(t); R.box(0, .08, 0, 2.4, .08, .3, [.25,.8,1], 0, 1); R.box(0, .08, 0, .3, .08, 2.4, [.25,.8,1], 0, 1); }
     R.pop();
   }
@@ -641,15 +674,18 @@ const Game = (() => {
     R.pop();
   }
 
+  let menuSpot = null, menuKey = '';
   function render(time) {
     const night = !!(S && S.p.nv && !Dialog.open && !Cine.open);
-    R.canvas.classList.toggle('nv', night);
+    if (!Dialog.open) R.tint = night ? 1 : 0;
     if (Cine.open) return Cine.render(time);
     if (Dialog.open) return Dialog.render(time, ENVS[api.backdrop] || ENVS.merah);
-    R.begin(); World.drawDynamic(time);
+    R.begin();
     let cam, env = ENVS[api.backdrop] || ENVS.merah;
     if (!S) {
-      const c = World.free(0, 0);
+      World.drawDynamic(time);
+      if (menuKey !== World.key) { menuKey = World.key; menuSpot = World.free(0, 0); }
+      const c = menuSpot;
       cam = { x:c.x + Math.sin(time*.07)*9, y:3.1, z:c.z + Math.cos(time*.07)*9, yaw:time*.07, pitch:-.14, fov:1.1 };
       World.sky(cam, env);
       ['jangkung','pengantin','mekar','merayap'].forEach((type, i) => { const a = time*.07 + (i-1.5)*.34, d = 3 + (i % 2)*1.6; drawMonster({ type, x:c.x + Math.sin(a)*d, z:c.z + Math.cos(a)*d, yaw:a, walk:time*2 + i, cool:0 }, time); });
@@ -665,13 +701,16 @@ const Game = (() => {
     cam = { x:p.x, y:(S.ch.zombie ? 1.45 : p.crouch ? 1.1 : 1.65) + p.y + Math.sin(p.bob)*.045 + (Math.random()-.5)*sh*.3, z:p.z, yaw:p.yaw + (Math.random()-.5)*sh*.08, pitch:p.pitch + p.kick*.25,
       fov: base - p.ads*(g?.scope ? base - .34 : .32) };
     if (p.hidden) cam.y = 1.5;
-    World.sky(cam, env);
-    for (const z of S.zombies) if (near(z, p) < 48) drawZombie(z, S.t);
-    for (const c of S.corpses) if (c.soldier) drawSoldier({ x:c.x, z:c.z, yaw:1, col:[.4,.46,.3], face:'face2', fall:1, cine:1 }, 0); else drawZombie(c, c.id);
-    for (const c of S.chasers) if (near(c, p) < 48) drawMonster(c, S.t);
-    for (const n of S.npcs) { n.head = 0; if (near(n, p) < 5 && !n.fall) { let a = Math.atan2(p.x - n.x, p.z - n.z) - n.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); n.head = Math.max(-1, Math.min(1, a)); if (n.name !== 'Warga') n.yaw += n.head*.05; } drawSoldier(n, S.t); }
+    World.sky(cam, env); World.drawDynamic(time, cam);
+    const Q = quality(), far = night ? 48 : Q.zdist;
+    for (const z of S.zombies) if (inView(z, far)) drawZombie(z, S.t);
+    for (const c of S.corpses) if (inView(c, 30)) { if (c.soldier) drawSoldier({ x:c.x, z:c.z, yaw:1, col:[.4,.46,.3], face:'face2', fall:1, cine:1 }, 0); else drawZombie(c, c.id); }
+    for (const c of S.chasers) if (inView(c, 48)) drawMonster(c, S.t);
+    for (const n of S.npcs) if (inView(n, 34)) { n.head = 0; if (near(n, p) < 5 && !n.fall) { let a = Math.atan2(p.x - n.x, p.z - n.z) - n.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); n.head = Math.max(-1, Math.min(1, a)); if (n.name !== 'Survivor') n.yaw += n.head*.05; } drawSoldier(n, S.t); }
+    // tiga rekan yang gugur di lokasi jatuh
+    if (S.ch.wreck && S.map === S.ch.map) for (const [name, x, z, yaw] of FALLEN) if (inView({ x, z }, 34)) { R.flat(x, .03, z, 2, 2, [.8,.7,.7], TX.blood); drawSoldier({ x, z, yaw, ...Dialog.look(name), gun:null, fall:1, cine:1 }, 0); }
     drawStations(); drawSupplies();
-    for (const it of S.items) drawItem(it);
+    for (const it of S.items) if (inView(it, 70)) drawItem(it);
     if (S.doc) { R.push(); R.translate(S.doc.x, .9 + Math.sin(S.t*2)*.1, S.doc.z); R.rotY(S.t); R.box(0, 0, 0, .34, .44, .04, [1,.9,.5], 0, 1); R.box(0, .08, .025, .22, .04, .01, [.7,.1,.05], 0, 1); R.pop(); }
     for (const n of S.nades) { R.push(); R.translate(n.x, n.y, n.z); R.rotX(n.t*9); R.cyl(0, 0, 0, .1, .08, .22, 7, 1, [.45,.6,.3], TX.metal); R.box(0, .14, 0, .05, .08, .05, [1,.3,.1], 0, 1); R.pop(); }
     for (const r of S.rockets) { R.push(); R.translate(r.x, r.y, r.z); R.rotY(Math.atan2(r.vx, r.vz)); R.cyl(0, 0, 0, .09, .09, .42, 7, 2, [.5,.55,.35], TX.paint); R.box(0, 0, -.28, .1, .1, .1, [1,.6,.15], TX.fire, 1); R.pop(); }
@@ -689,7 +728,7 @@ const Game = (() => {
       else if (!(g.scope && p.ads > .8)) drawView(cam, g);
       if (S.phone) drawPhone(cam);
     }
-    const lights = [...S.glows, ...World.nearLights(cam, time, 6)];
+    const lights = [...S.glows, ...World.nearLights(cam, time, Q.lights)];
     if (p.flash > 0) lights.unshift({ x:p.x - Math.sin(p.yaw)*1.4, y:1.6, z:p.z - Math.cos(p.yaw)*1.4, r:9, c: g.r === 3 ? g.skin[1].map(v => v*1.6) : [1.7,1.25,.6] });
     for (const c of S.chasers) if (near(c, p) < 12) lights.unshift({ x:c.x + Math.sin(c.yaw)*.8, y:MON[c.type].eye, z:c.z + Math.cos(c.yaw)*.8, r:2.6, c:[.5,.07,.05] });
     R.draw(cam, env, lights);
@@ -793,6 +832,6 @@ const Game = (() => {
     R.pop();
   }
 
-  const api = { backdrop:'merah', ENVS, DIFF, start, update, render, input, hooks, context, spawn, drawHeli, ring, stop() { S = null; }, get state() { return S; } };
+  const api = { backdrop:'merah', ENVS, DIFF, quality, level, applyGfx, start, update, render, input, hooks, context, spawn, drawHeli, ring, stop() { S = null; }, get state() { return S; } };
   return api;
 })();

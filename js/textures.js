@@ -4,6 +4,7 @@ const TX = (() => {
   const T = { white:0, brick:1, concrete:2, plaster:3, asphalt:4, paving:5, rust:6, planks:7, crate:8, sandbag:9, winLit:10, winDark:11,
     door:12, roof:13, camo:14, cloth:15, torn:16, flesh:17, zface1:18, zface2:19, zface3:20, face1:21, face2:22, face3:23, vest:24,
     leaves:38, tile:39, water:40, container:41, grass:42, thatch:43, fence:44,
+    pharmacy:45, ranger:46, exit:47, records:48, labsign:49,
     metal:25, wood:26, blood:27, poster:28, sign:29, fire:30, energy:31, paint:32, hazard:33, skyline:34, moon:35, dirt:36, shutter:37 };
   const cv = document.createElement('canvas'); cv.width = cv.height = 512;
   const c = cv.getContext('2d');
@@ -63,8 +64,8 @@ const TX = (() => {
   tile(T.wood, () => { noise(190, 26, [1,.82,.6]); for (let i = 0; i < 26; i++) rect(rnd()*50, rnd()*64, 6+rnd()*26, 2, 'rgba(70,30,8,.5)'); });
   tile(T.blood, () => { c.clearRect(ox,oy,64,64); for (let i = 0; i < 80; i++) { const a = rnd()*6.28, r = rnd()*rnd()*30, s = 2 + rnd()*9*(1-r/32); rect(32+Math.cos(a)*r-s/2, 32+Math.sin(a)*r-s/2, s, s, rnd()<.5 ? '#9a0c06' : '#6c0503'); } });
   const text = (s, x, y, size, col) => { c.fillStyle = col; c.font = `bold ${size}px sans-serif`; c.textAlign = 'center'; c.fillText(s, ox+x, oy+y); };
-  tile(T.poster, () => { noise(214, 24, [1,.95,.8]); text('HILANG', 32, 14, 13, '#8a0f0a'); rect(18,18,28,28,'#59524a'); rect(25,22,14,14,'#b9a793'); rect(22,37,20,9,'#35302b'); for (let y = 50; y < 62; y += 4) rect(10,y,44,2,'#4a443c'); });
-  tile(T.sign, () => { rect(0,0,64,64,'#8e1a12'); rect(3,3,58,58,'#d8cfae'); text('ZONA', 32, 24, 17, '#8e1a12'); text('KARANTINA', 32, 42, 10.5, '#111'); text('DILARANG MASUK', 32, 55, 6.6, '#111'); });
+  tile(T.poster, () => { noise(214, 24, [1,.95,.8]); text('MISSING', 32, 14, 12, '#8a0f0a'); rect(18,18,28,28,'#59524a'); rect(25,22,14,14,'#b9a793'); rect(22,37,20,9,'#35302b'); for (let y = 50; y < 62; y += 4) rect(10,y,44,2,'#4a443c'); });
+  tile(T.sign, () => { rect(0,0,64,64,'#8e1a12'); rect(3,3,58,58,'#d8cfae'); text('QUARANTINE', 32, 24, 9.2, '#8e1a12'); text('ZONE', 32, 42, 16, '#111'); text('KEEP OUT', 32, 55, 10, '#111'); });
   tile(T.fire, () => { c.clearRect(ox,oy,64,64); for (let i = 0; i < 46; i++) { const y = rnd()*52, w = 4 + y/4; rect(32 - w/2 + (rnd()-.5)*(y*.7), 8+y, w, w, y > 36 ? '#ffe27a' : y > 18 ? '#ff9a1f' : '#e2440f'); } });
   tile(T.energy, () => { noise(220, 60); for (let i = 0; i < 5; i++) crack('#fff'); });
   tile(T.paint, () => { noise(200, 16); rect(0,0,64,4,'rgba(255,255,255,.5)'); rect(31,6,2,58,'rgba(0,0,0,.45)'); rect(22,28,8,3,'#222'); blots(10,'rgba(90,40,10,.55)',10); });
@@ -82,6 +83,15 @@ const TX = (() => {
   tile(T.grass, () => { noise(110, 55, [.8,1,.6]); for (let i = 0; i < 80; i++) rect(rnd()*63, rnd()*59, 1, 3+rnd()*3, 'rgba(160,200,90,.6)'); blots(6,'rgba(60,40,20,.35)',12); });
   tile(T.thatch, () => { noise(140, 30, [1,.8,.45]); for (let i = 0; i < 130; i++) rect(rnd()*63, rnd()*56, 1, 4+rnd()*8, rnd()<.5 ? 'rgba(60,35,8,.6)' : 'rgba(255,220,130,.4)'); for (let y = 15; y < 64; y += 16) rect(0,y,64,2,'rgba(30,15,0,.55)'); });
   tile(T.fence, () => { c.clearRect(ox,oy,64,64); for (let k = -64; k < 64; k += 12) for (let i = 0; i < 64; i++) { const x = k + i; if (x >= 0 && x < 64) { rect(x, i, 2, 1, '#c9ccd0'); rect(x, 63-i, 2, 1, '#9a9ea4'); } } rect(0,0,64,3,'#ddd'); });
+
+  // papan nama: tile diregangkan 4x mendatar, jadi hurufnya digambar ramping
+  const plate = (id, label, bg, fg) => tile(id, () => {
+    rect(0,0,64,64,bg); rect(1,4,62,3,fg); rect(1,57,62,3,fg);
+    c.font = 'bold 40px sans-serif'; c.textAlign = 'center'; c.fillStyle = fg;
+    c.save(); c.translate(ox+32, oy+46); c.scale(Math.min(.3, 58/c.measureText(label).width), 1); c.fillText(label, 0, 0); c.restore();
+  });
+  plate(T.pharmacy, 'PHARMACY', '#e8f2e8', '#14803a'); plate(T.ranger, 'RANGER POST', '#d9c79a', '#4a2c10'); plate(T.exit, 'EXIT STAIRS', '#14803a', '#ffffff');
+  plate(T.records, 'RECORDS', '#dfe6e8', '#20343c'); plate(T.labsign, 'LAB ZERO', '#d3a617', '#17150f');
 
   R.texture(cv);
   return T;

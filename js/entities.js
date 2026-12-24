@@ -8,19 +8,17 @@ const ZTYPES = {
   bomber:  { name:'Peledak',        hp:110, spd:2.3, dmg:45, s:1.12, skin:[.9,.5,.36],   cloth:[.42,.3,.22], eye:[1,.55,0],  pts:100 },
   screamer:{ name:'Penjerit',       hp:90,  spd:2,   dmg:8,  s:1.08, skin:[.95,.95,1],   cloth:[.8,.8,.82],  eye:[.3,.8,1],  pts:120 },
   brute:   { name:'Algojo',         hp:900, spd:1.5, dmg:30, s:1.6,  skin:[.66,.52,.44], cloth:[.3,.32,.2],  eye:[1,0,0],    pts:400 },
-  boss:    { name:'Jenderal Surya', hp:16000,spd:2.2,dmg:34, s:2.3,  skin:[.76,.36,.42], cloth:[.24,.36,.2], eye:[1,.8,0],   pts:3000 },
-  raka:    { name:'Raka',           hp:7000, spd:3.6,dmg:26, s:1.45, skin:[.6,.8,.66],   cloth:[.4,.55,.3],  eye:[1,.2,.1],  pts:2000, boss:1 },
+  boss:    { name:'General Stone', hp:16000,spd:2.2,dmg:34, s:2.3,  skin:[.76,.36,.42], cloth:[.24,.36,.2], eye:[1,.8,0],   pts:3000 },
+  raka:    { name:'Ryan',           hp:7000, spd:3.6,dmg:26, s:1.45, skin:[.6,.8,.66],   cloth:[.4,.55,.3],  eye:[1,.2,.1],  pts:2000, boss:1 },
   stalker: { name:'Si Penjagal',    hp:1e9,  spd:3.5,dmg:45, s:1.9,  skin:[.5,.34,.34],  cloth:[.16,.08,.08],eye:[1,.05,.02],pts:0 },
   soldier: { name:'Tentara Varuna', hp:110,  spd:2.8,dmg:6,  s:1,    skin:[1,.92,.86],   cloth:[.3,.3,.34],  eye:[1,0,0],    pts:100, human:1, gun:'ar7',   range:15, burst:3, rest:1.9 },
   heavy:   { name:'Pasukan Berat',  hp:380,  spd:1.9,dmg:5,  s:1.14, skin:[1,.9,.82],    cloth:[.2,.2,.22],  eye:[1,0,0],    pts:250, human:1, gun:'badak', range:13, burst:8, rest:2.6 },
   marksman:{ name:'Penembak Jitu',  hp:80,   spd:2.3,dmg:24, s:1,    skin:[1,.9,.84],    cloth:[.36,.3,.22], eye:[1,0,0],    pts:200, human:1, gun:'elang', range:28, burst:1, rest:3.4 },
 };
 const SQUAD = [
-  { name:'Raka', role:'Penyerbu',  gun:'g9',     dmg:30, rate:.22, range:24, hp:150, col:[.46,.62,.34], face:'face1' },
-  { name:'Dewi', role:'Runduk',    gun:'elang',  dmg:130,rate:1.3, range:40, hp:120, col:[.4,.5,.62],   face:'face3' },
-  { name:'Bima', role:'Berat',     gun:'badak',  dmg:24, rate:.13, range:20, hp:240, col:[.66,.58,.36], face:'face2' },
-  { name:'Sari', role:'Medis',     gun:'mpkilat',dmg:22, rate:.32, range:18, hp:140, col:[.86,.86,.82], face:'face3' },
-  { name:'Jaka', role:'Pendobrak', gun:'gempur', dmg:95, rate:.9,  range:11, hp:180, col:[.6,.4,.28],   face:'face1' },
+  { name:'Ryan', role:'Penyerbu',  gun:'g9',     dmg:30, rate:.22, range:24, hp:150, col:[.46,.62,.34], face:'face1' },
+  { name:'Diana', role:'Runduk',    gun:'elang',  dmg:130,rate:1.3, range:40, hp:120, col:[.4,.5,.62],   face:'face3' },
+  { name:'Ben', role:'Berat',     gun:'badak',  dmg:24, rate:.13, range:20, hp:240, col:[.66,.58,.36], face:'face2' },
 ];
 
 const FACEZ = ['zface1','zface2','zface3'];
@@ -115,7 +113,6 @@ function drawSoldier(b, time) {
     R.box(0, .36, .015, .45, .4, .29, b.enemy ? [.3,.3,.32] : [.55,.56,.42], TX.vest, 0, { tx:1.06 });
     R.box(0, .38, -.21, .36, .42, .18, b.enemy ? [.25,.25,.27] : [.5,.5,.36], TX.sandbag, 0, { tx:.9 });
   } else R.box(0, .1, .02, .42, .5, .3, col, TX.cloth, 0, { tx:.9 });
-  if (b.name === 'Sari') { R.box(0, .42, -.305, .17, .06, .01, [1,.1,.1], 0, .5); R.box(0, .42, -.306, .06, .17, .01, [1,.1,.1], 0, .5); }
   limb(0, .68, 0, fall ? 0 : b.talk ? Math.sin(time*9)*.07 : b.kneel ? .35 : b.phone ? .08 : Math.sin(time*.9 + (b.x || 0)*3)*.05, () => {
     if (!fall) R.rotY((b.head || 0) + (b.talk ? Math.sin(time*2.3)*.15 : Math.sin(time*.6 + (b.z || 0)*2)*.12));
     if (b.phone) R.rotZ(-.14);

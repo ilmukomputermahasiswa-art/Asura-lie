@@ -11,13 +11,15 @@ const SFX = (() => {
     noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random()*2-1;
     // gema ruang konser
-    verb = ac.createConvolver(); const len = ac.sampleRate*2.6 | 0, ir = ac.createBuffer(2, len, ac.sampleRate);
-    for (let ch = 0; ch < 2; ch++) { const v = ir.getChannelData(ch); for (let i = 0; i < len; i++) v[i] = (Math.random()*2-1)*Math.pow(1 - i/len, 3); }
-    verb.buffer = ir; const vg = ac.createGain(); vg.gain.value = .5; verb.connect(vg); vg.connect(musBus);
+    // gema dibuat pendek dan mono (konvolusi panjang berat di HP); grafik Rendah mematikannya
+    const echo = Game.level() !== 'low', len = ac.sampleRate*1.2 | 0, ir = ac.createBuffer(1, len, ac.sampleRate);
+    { const v = ir.getChannelData(0); for (let i = 0; i < len; i++) v[i] = (Math.random()*2-1)*Math.pow(1 - i/len, 3); }
+    verb = echo ? ac.createConvolver() : ac.createGain(); if (echo) verb.buffer = ir;
+    const vg = ac.createGain(); vg.gain.value = echo ? .5 : 0; verb.connect(vg); vg.connect(musBus);
     // jalur suara monster: distorsi kasar + gema lorong
     gore = ac.createWaveShaper(); const curve = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i/512 - 1; curve[i] = Math.tanh(x*3.2); }
     gore.curve = curve; const gg = ac.createGain(); gg.gain.value = .9; gore.connect(gg); gg.connect(sfxBus);
-    const sv = ac.createGain(); sv.gain.value = .5; gg.connect(sv); const sverb = ac.createConvolver(); sverb.buffer = ir; sv.connect(sverb); sverb.connect(sfxBus);
+    if (echo) { const sv = ac.createGain(); sv.gain.value = .5; gg.connect(sv); const sverb = ac.createConvolver(); sverb.buffer = ir; sv.connect(sverb); sverb.connect(sfxBus); }
     nextAt = ac.currentTime + .1; timer = setInterval(schedule, 60); if (wx) weather(...wx);
   }
   function volumes() { if (!ac) return; sfxBus.gain.value = Store.data.sfx === false ? 0 : 1; musBus.gain.value = Store.data.music === false ? 0 : .42; }

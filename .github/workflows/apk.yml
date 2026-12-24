@@ -10,9 +10,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: zip -r SinyalHilang-Web-itch.zip index.html css js assets
+      - run: zip -r LostSignal-Web-itch.zip index.html css js assets
       - uses: actions/upload-artifact@v4
-        with: { name: web, path: SinyalHilang-Web-itch.zip }
+        with: { name: web, path: LostSignal-Web-itch.zip }
   apk:
     runs-on: ubuntu-latest
     steps:
@@ -27,9 +27,9 @@ jobs:
           mkdir -p ~/.android
           test -f ~/.android/debug.keystore || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
       - run: gradle -p android assembleDebug --no-daemon
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk SinyalHilang-Android.apk
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk LostSignal-Android.apk
       - uses: actions/upload-artifact@v4
-        with: { name: apk, path: SinyalHilang-Android.apk }
+        with: { name: apk, path: LostSignal-Android.apk }
   windows:
     runs-on: windows-latest
     steps:
@@ -44,7 +44,7 @@ jobs:
           npm install --no-audit --no-fund
           npx electron-builder --win --publish never
       - uses: actions/upload-artifact@v4
-        with: { name: windows, path: desktop/dist/SinyalHilang-Windows.zip }
+        with: { name: windows, path: desktop/dist/LostSignal-Windows.zip }
   release:
     needs: [web, apk, windows]
     runs-on: ubuntu-latest
@@ -54,12 +54,12 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "v5.0.${{ github.run_number }}" out/* --title "SINYAL HILANG 5.0.${{ github.run_number }}" --notes "Android, Windows, Mac, dan Web (itch.io)" --latest
+        run: gh release create "v5.1.${{ github.run_number }}" out/* --title "LOST SIGNAL 5.1.${{ github.run_number }}" --notes "Android, Windows, Mac, dan Web (itch.io)" --latest
 
   # Runner macOS kadang antre lama, jadi Mac menyusul setelah rilis terbit.
   mac:
     needs: release
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -72,4 +72,4 @@ jobs:
           npx electron-builder --mac --publish never
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "v5.0.${{ github.run_number }}" desktop/dist/SinyalHilang-Mac.zip --clobber
+        run: gh release upload "v5.1.${{ github.run_number }}" desktop/dist/LostSignal-Mac.zip --clobber

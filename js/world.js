@@ -4,8 +4,24 @@ const World = (() => {
   const HALF = 40;
   let solids = [], lights = [], fires = [], flickers = [], info = null, key = '';
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  const add = (x, z, w, d, h) => solids.push({ x, z, w, d, h });
+  const GC = 4, GN = 24, cellOf = v => Math.max(0, Math.min(GN-1, (v + 48)/GC | 0));
+  let grid = [];
+  function add(x, z, w, d, h) {
+    const s = { x, z, w, d, h }; solids.push(s);
+    for (let i = cellOf(x - w/2); i <= cellOf(x + w/2); i++) for (let j = cellOf(z - d/2); j <= cellOf(z + d/2); j++) grid[j*GN + i].push(s);
+  }
   const HELI = { x:0, z:0 };
+  // pintu permanen yang menempel di dinding bangunan; s = { x, z, a } dengan a = arah muka pintu
+  function doorway(s, sign, sx = 0, sy = 3.15, sw = 2.2) {
+    R.push(); R.translate(s.x, 0, s.z); R.rotY(s.a);
+    for (const k of [-.85,.85]) R.box(k, 1.3, -.02, .22, 2.6, .24, [.55,.4,.26], TX.wood);
+    R.box(0, 2.72, -.02, 1.92, .26, .24, [.55,.4,.26], TX.wood);
+    R.box(0, 1.28, -.05, 1.48, 2.52, .08, [.85,.74,.64], TX.door, 0, { front:TX.door });
+    R.box(.5, 1.2, .02, .09, .09, .08, [1,.85,.4], 0, .8);
+    R.box(0, .05, .34, 2.1, .1, .6, [.55,.55,.55], TX.concrete);
+    if (sign) R.panel(sx, sy, .1, sw, sw/4, [1,1,1], TX[sign], .55);
+    R.pop();
+  }
 
   // ---------- perlengkapan yang dipakai banyak peta ----------
   const WALL = (x, z, w, d, h, tex, col) => { add(x, z, w, d, h); R.box(x, h/2, z, w, h, d, col, TX[tex], 0, { rep:2.2 }); };
@@ -89,14 +105,16 @@ const World = (() => {
     for (const sx of [-1.6,1.8]) for (const s of [-1.1,1.1]) R.cyl(x + sx, .42, z + s, .42, .42, .26, 9, 2, [.1,.1,.1], TX.cloth);
     R.box(x + 1.2, 2.56, z, .5, .18, 1.2, [1,.1,.1], 0, 1); fires.push({ x:x - 2.6, z }); lights.push({ x:x - 2.5, y:2, z, r:9, c:[1.5,.6,.15], fire:1 });
   }
-  const open_ = (x, z, r) => !blocked(x, z, r) && Math.hypot(x - info.start[0], z - info.start[1]) > 6 && Math.hypot(x, z) > 6;
+  // jangan taruh barang di depan pintu atau tempat orang berdiri
+  const clear = (x, z, d) => [info.door, info.exit, info.meet && { x:info.meet[0], z:info.meet[1] }, ...(info.folk || []).map(f => ({ x:f[0], z:f[1] }))].every(q => !q || Math.hypot(x - q.x, z - q.z) > d);
+  const open_ = (x, z, r) => !blocked(x, z, r) && clear(x, z, 3 + r) && Math.hypot(x - info.start[0], z - info.start[1]) > 6 && Math.hypot(x, z) > 6;
   function scatter(n, r, fn) { for (let i = 0, made = 0; i < n*12 && made < n; i++) { const x = (rnd()-.5)*70, z = (rnd()-.5)*70; if (open_(x, z, r)) { fn(x, z); made++; } } }
   function decorate(name) {
     if (name === 'ruang' || name === 'kabin') return;
-    scatter(info.indoor ? 6 : 9, .5, body);
-    scatter(info.indoor ? 40 : 60, .2, (x, z) => { R.push(); R.translate(x, .03, z); R.rotY(rnd()*6); R.box(0, 0, 0, .25 + rnd()*.3, .03 + rnd()*.05, .18 + rnd()*.2, [.75,.72,.64], TX.concrete); R.pop(); });
+    scatter(info.indoor ? 4 : 5, .5, body);
+    scatter(info.indoor ? 25 : 35, .2, (x, z) => { R.push(); R.translate(x, .03, z); R.rotY(rnd()*6); R.box(0, 0, 0, .25 + rnd()*.3, .03 + rnd()*.05, .18 + rnd()*.2, [.75,.72,.64], TX.concrete); R.pop(); });
     if (!info.indoor) {
-      if (name !== 'hutan') scatter(4, 3, (x, z) => burncar(x, z, rnd() < .5 ? 1 : 0));
+      if (name !== 'hutan' && name !== 'jatuh') scatter(4, 3, (x, z) => burncar(x, z, rnd() < .5 ? 1 : 0));
       if (name === 'kota') { if (open_(-6, -16, 2)) ambulance(-6, -16);
         for (const [x,z] of [[-14,4],[15,7],[2,-22]]) { R.box(x, 2.4, z, .14, 4.8, .14, [.3,.3,.32], TX.metal); R.box(x, 4.3, z, 2.2, .8, .1, [.2,.35,.6], TX.sign, .25); } }
       scatter(8, .8, (x, z) => barrel(x, z, rnd() < .3 ? [.6,.2,.12] : [.3,.45,.2]));
@@ -111,7 +129,7 @@ const World = (() => {
 
   // ---------- daftar peta ----------
   const MAPS = {
-    ruang: { name:['Di Dalam','Inside'], start:[0,5,0], indoor:1, build() {
+    ruang: { name:['Di Dalam','Inside'], start:[0,5,0], indoor:1, door:{ x:0, z:8.36, a:Math.PI }, build() {
       ground([.66,.52,.38], 'planks', 2); ceiling([.3,.25,.2], 'planks');
       for (const [x,z,w,d] of [[0,-9,19,1],[0,9,19,1],[-9,0,1,17],[9,0,1,17]]) WALL(x, z, w, d, 3.8, 'plaster', [.7,.64,.5]);
       for (const x of [-7.6,7.6]) for (const z of [-6,-1,4]) { add(x, z, 1.2, 3, 2.4); R.box(x, 1.2, z, 1.2, 2.4, 3, [.5,.34,.2], TX.wood); for (let k = 0; k < 9; k++) R.box(x - Math.sign(x)*.62, .5 + (k/3|0)*.75, z - 1 + (k % 3), .1, .4, .3, [[.8,.2,.1],[.2,.6,.7],[.9,.8,.4]][k % 3], TX.paint, .2); }
@@ -120,6 +138,7 @@ const World = (() => {
       add(-4, -6.6, 2.4, 3, .7); R.box(-4, .45, -6.6, 2.4, .3, 3, [.6,.6,.55], TX.cloth); R.box(-4, .7, -7.7, 1.6, .2, .6, [.9,.9,.85], TX.cloth);
       R.panel(-3, 2, -8.45, 1.2, 1.4, [1,1,1], TX.poster); R.panel(2, 2.1, -8.45, 1.6, 1.1, [1,1,1], TX.winDark);
       lights.push({ x:0, y:3, z:-2, r:12, c:[1.2,.85,.5] }, { x:4, y:2, z:-4, r:5, c:[1.4,.9,.4] }); R.box(0, 3.7, -2, .8, .1, .8, [1,.85,.55], 0, 1);
+      doorway(info.door);
       blood(8);
     } },
     kabin: { name:['Kabin Helikopter','Helicopter Cabin'], start:[0,2,0], indoor:1, build() {
@@ -128,13 +147,14 @@ const World = (() => {
       WALL(0, -6, 5, .4, 3.2, 'camo', [.3,.36,.26]); R.panel(0, 2, -5.75, 3, 1.2, [.5,.6,.7], TX.winDark); R.box(0, 3.35, 0, 5.1, .2, 12, [.25,.3,.22], TX.metal);
       for (const z of [-3,1]) { R.box(0, 3.2, z, .3, .06, .3, [1,.2,.1], 0, 1); lights.push({ x:0, y:2.6, z, r:6, c:[1,.3,.2] }); }
     } },
-    kota: { name:['Distrik Kalamaya','Kalamaya District'], start:[0,8,0], build() {
+    kota: { name:['Distrik Kalamaya','Kalamaya District'], start:[0,8,0], door:{ x:-12, z:-4.34, a:0 }, folk:[[-3,16],[8,22]], build() {
       ground([.62,.62,.64], 'asphalt');
       const B = [[-24,-24,12,10,9,'brick',[.8,.7,.66]],[0,-28,14,7,7,'concrete',[.6,.68,.72]],[25,-23,10,12,11,'plaster',[.7,.66,.54]],[-29,2,8,14,6,'plaster',[.5,.68,.52]],
         [29,4,8,12,8,'brick',[.66,.58,.68]],[-22,25,14,9,7,'concrete',[.74,.7,.62]],[22,26,12,10,10,'plaster',[.56,.58,.72]],[-12,-7,6,5,4,'planks',[.8,.72,.6]],[13,-9,5,7,5,'brick',[.7,.76,.78]]];
       for (const [x,z,w,d] of B) R.flat(x, .012, z, w+3, d+3, [.66,.64,.6], TX.paving, 1.5);
       for (let k = -36; k < 38; k += 5) R.flat(0, .02, k, .22, 2.2, [.75,.62,.16]);
       for (const b of B) building(...b);
+      doorway(info.door, 'pharmacy'); R.box(-9.6, 3, -4.4, .9, .28, .08, [.2,1,.4], 0, .9); R.box(-9.6, 3, -4.4, .28, .9, .08, [.2,1,.4], 0, .9); lights.push({ x:-12, y:3, z:-3, r:8, c:[.5,1.1,.7] });
       for (const c of [[-6,12,0,[.6,.12,.08]],[9,10,1,[.2,.32,.5]],[17,-1,0,[.62,.6,.55]],[-18,-13,1,[.6,.5,.1]],[5,-17,0,[.2,.42,.28]],[-10,31,1,[.5,.14,.1]],[33,-10,0,[.34,.36,.4]],[-33,-15,1,[.55,.55,.5]]]) car(...c);
       border();
       for (const [x,z] of [[-4,-12],[4,-12],[-16,8],[16,14],[0,20]]) bags(x, z);
@@ -144,16 +164,17 @@ const World = (() => {
       blood(70);
       R.flat(0, .035, 0, 7.6, 7.6, [.95,.95,.95], TX.hazard, 1.9); R.flat(0, .045, 0, 6.6, 6.6, [.34,.34,.37], TX.concrete, 2.2);
     } },
-    hutan: { name:['Hutan Lindung Varuna','Varuna Forest'], start:[0,32,0], build() {
+    hutan: { name:['Hutan Lindung Varuna','Varuna Forest'], start:[0,32,0], door:{ x:-20, z:-3.34, a:0 }, build() {
       ground([.5,.55,.4], 'grass'); border('leaves', [.3,.42,.3], 7);
       for (let z = -36; z <= 36; z += 2.5) R.flat(Math.sin(z*.09)*9, .02 + z*.00005, z, 4.5, 2.7, [.6,.5,.38], TX.dirt);
-      for (let i = 0; i < 150; i++) { const x = (rnd()-.5)*76, z = (rnd()-.5)*76; if (Math.abs(x - Math.sin(z*.09)*9) < 4.5 || Math.hypot(x, z) < 8 || blocked(x, z, 1.2)) continue; tree(x, z, rnd() < .65); }
-      for (const [x,z,w,d] of [[-20,-6,7,5],[22,12,6,6]]) { WALL(x, z, w, d, 3, 'planks', [.6,.45,.3]); R.box(x, 3.7, z, w+1, 1.4, d+1, [.45,.3,.2], TX.thatch, 0, { tz:.1 }); R.panel(x, 1.1, z + d/2 + .05, 1.2, 2.2, [.8,.7,.6], TX.door); }
+      for (let i = 0; i < 150; i++) { const x = (rnd()-.5)*76, z = (rnd()-.5)*76; if (Math.abs(x - Math.sin(z*.09)*9) < 4.5 || Math.hypot(x, z) < 8 || Math.hypot(x + 20, z + 3) < 7 || blocked(x, z, 1.2)) continue; tree(x, z, rnd() < .65); }
+      for (const [x,z,w,d] of [[-20,-6,7,5],[22,12,6,6]]) { WALL(x, z, w, d, 3, 'planks', [.6,.45,.3]); R.box(x, 3.7, z, w+1, 1.4, d+1, [.45,.3,.2], TX.thatch, 0, { tz:.1 }); if (x > 0) R.panel(x, 1.1, z + d/2 + .05, 1.2, 2.2, [.8,.7,.6], TX.door); }
+      doorway(info.door, 'ranger', 2.3, 1.9, 1.9); lamp(-23.2, -2.6, [1.2,.85,.45], 9);
       for (let i = 0; i < 40; i++) { const x = (rnd()-.5)*72, z = (rnd()-.5)*72; R.push(); R.translate(x, .2, z); R.rotY(rnd()*6); R.box(0, 0, 0, .5+rnd(), .4+rnd()*.3, .5+rnd(), [.55,.56,.54], TX.concrete, 0, { tx:.5, tz:.6 }); R.pop(); }
       for (const [x,z] of [[-8,8],[10,-12],[-14,-26],[14,28]]) fire(x, z);
       blood(30);
     } },
-    rs: { name:['Rumah Sakit Harapan','Harapan Hospital'], start:[-30,30,0], indoor:1, build() {
+    rs: { name:['Rumah Sakit Harapan','Hope Hospital'], start:[-30,30,0], indoor:1, door:{ x:-.62, z:-3.5, a:-Math.PI/2 }, exit:{ x:30, z:-39.86, a:0 }, build() {
       ground([.8,.86,.84], 'tile', 2); border('plaster', [.7,.8,.76], 3.8); ceiling([.45,.48,.47], 'tile');
       for (const at of [-20,0,20]) for (let s = -40; s < 40; s += 20) {
         for (const [a, b] of [[s, s+7],[s+13, s+20]]) { WALL(at, (a+b)/2, 1, b-a, 3.8, 'plaster', [.72,.84,.8]); WALL((a+b)/2, at, b-a, 1, 3.8, 'plaster', [.72,.84,.8]); }
@@ -163,9 +184,12 @@ const World = (() => {
         for (const s of [-1,1]) if (rnd() < .65) { const x = i + s*6, z = j - 5 + rnd()*3; add(x, z, 1.2, 2.4, .9); R.box(x, .55, z, 1.2, .2, 2.4, [.85,.9,.95], TX.cloth); R.box(x, .3, z, 1, .3, 2.1, [.5,.55,.6], TX.metal); R.box(x, .72, z - .9, .8, .16, .4, [1,1,1], TX.cloth); R.flat(x, .67, z + .2, .8, .8, [.8,.7,.7], TX.blood); }
         if ((i + j) % 40 === 0) locker(i + 8, j + 8, Math.PI);
       }
+      doorway(info.door, 'records'); doorway(info.exit, 'exit');
+      for (let k = 0; k < 5; k++) R.box(32.2 + k*.45, .12 + k*.22, -39.4, .45, .24 + k*.44, 1.1, [.6,.62,.64], TX.concrete);
+      lights.push({ x:30, y:3, z:-38, r:8, c:[.3,1.2,.5] });
       blood(60);
     } },
-    pelabuhan: { name:['Pelabuhan Utara','North Harbor'], start:[0,30,0], build() {
+    pelabuhan: { name:['Pelabuhan Utara','North Harbor'], start:[0,30,0], folk:[[-5,23],[5,26]], build() {
       ground([.62,.63,.66], 'concrete'); border('container', [.3,.35,.4], 4);
       R.flat(-36, .03, 0, 8, 80, [.35,.55,.65], TX.water, 3); for (let z = -36; z < 40; z += 6) WALL(-31.5, z, .6, .6, 1, 'rust', [.5,.45,.4]);
       const cols = [[.7,.2,.15],[.15,.35,.6],[.2,.5,.3],[.75,.55,.15],[.5,.5,.55]];
@@ -177,7 +201,7 @@ const World = (() => {
       for (const [x,z] of [[6,22],[-5,-30],[31,4]]) fire(x, z);
       blood(35);
     } },
-    sewer: { name:['Gorong-gorong Bawah Kota','Undercity Sewers'], start:[-36,36,0], indoor:1, build() {
+    sewer: { name:['Gorong-gorong Bawah Kota','Undercity Sewers'], start:[-36,36,0], indoor:1, exit:{ x:28, z:-39.86, a:0 }, build() {
       ground([.42,.5,.38], 'brick', 2); border('brick', [.45,.52,.4], 3.8); ceiling([.25,.28,.22], 'brick');
       // labirin: pohon rentang acak + beberapa jalan pintas, selalu tersambung
       const n = 10, seen = new Set([90]), stack = [90], open = new Set(), k = (a,b) => Math.min(a,b) + ':' + Math.max(a,b);
@@ -192,9 +216,12 @@ const World = (() => {
       for (let i = -28; i <= 28; i += 16) for (let j = -28; j <= 28; j += 16) { lights.push({ x:i, y:3, z:j, r:11, c: rnd() < .4 ? [.9,.5,.15] : [.25,.7,.35] }); R.box(i, 3.72, j, .5, .1, .5, [.6,1,.5], 0, 1); }
       for (let i = 0; i < 46; i++) R.flat((rnd()-.5)*74, .02 + i*.0001, (rnd()-.5)*74, 2+rnd()*4, 2+rnd()*4, [.3,.55,.35], TX.water, 2);
       for (let z = -36; z <= 36; z += 24) locker(-36 + 3, z + 3);
+      for (const x of [27.55, 28.45]) R.box(x, 1.9, -39.82, .09, 3.8, .09, [.8,.75,.3], TX.rust);
+      for (let y = .3; y < 3.7; y += .38) R.box(28, y, -39.82, .9, .07, .07, [.8,.75,.3], TX.rust);
+      R.box(28, 3.76, -39.3, 1.3, .06, 1.2, [.85,.95,1], 0, 1); R.panel(29.8, 2.2, -39.95, 1.8, .45, [1,1,1], TX.exit, .7); lights.push({ x:28, y:3, z:-38.6, r:9, c:[.9,1,1.2] });
       blood(30);
     } },
-    desa: { name:['Desa Sagara','Sagara Village'], start:[0,30,0], build() {
+    desa: { name:['Desa Sagara','Sagara Village'], start:[0,30,0], meet:[-5,20], folk:[[-11,19],[8,18]], build() {
       ground([.62,.56,.4], 'dirt'); border('leaves', [.35,.5,.3], 6);
       for (const [x,z] of [[-28,16],[28,16],[-28,-4],[28,-4]]) { R.flat(x, .03, z, 14, 14, [.55,.75,.4], TX.grass, 2); }
       for (const [x,z,w,d] of [[-16,14,7,6],[16,14,6,6],[-18,-8,8,6],[18,-10,7,7],[-6,-24,7,6],[11,-28,8,5],[-30,-28,6,6],[30,-27,6,7]]) {
@@ -208,7 +235,7 @@ const World = (() => {
       for (const [x,z] of [[-9,14],[8,16],[-10,-12],[13,-18]]) crate(x, z, 1);
       blood(25);
     } },
-    pangkalan: { name:['Pangkalan Militer Varuna','Varuna Military Base'], start:[0,32,0], build() {
+    pangkalan: { name:['Pangkalan Militer Varuna','Varuna Military Base'], start:[0,32,0], meet:[4,15], door:{ x:22, z:-27.86, a:0 }, build() {
       ground([.56,.54,.46], 'concrete'); border('concrete', [.45,.46,.38], 5);
       for (let i = -36; i <= 36; i += 8) for (const [x,z,a] of [[i,-37.5,0],[-37.5,i,1.5708],[37.5,i,1.5708]]) { R.push(); R.translate(x, 0, z); R.rotY(a); R.panel(0, 2, 0, 8, 4, [1,1,1], TX.fence); R.pop(); }
       for (const [x,z] of [[-24,-18],[24,-18],[-24,10],[24,10]]) { WALL(x, z, 12, 7, 3.6, 'container', [.42,.5,.3]); R.box(x, 3.9, z, 12.6, .6, 7.6, [.3,.36,.22], TX.roof); for (const dx of [-3.5,0,3.5]) R.panel(x+dx, 1.9, z + 3.56, 1.6, 1.2, [1,1,1], dx ? TX.winDark : TX.door); }
@@ -217,11 +244,12 @@ const World = (() => {
       for (const [x,z,t] of [[-6,20],[6,20],[-14,-4,1],[15,-8,1],[0,-10],[-2,-30]]) bags(x, z, t);
       for (const [x,z] of [[-12,24],[13,24],[-13,-28],[13,-28],[34,2],[-34,-4]]) barrel(x, z);
       for (const [x,z] of [[-4,12],[5,-24]]) crate(x, z, 1.6);
+      WALL(22, -31, 8, 6, 4, 'concrete', [.5,.52,.46]); R.box(22, 4.2, -31, 8.6, .4, 6.6, [.32,.34,.3], TX.roof); doorway(info.door, 'labsign'); for (const x of [19.4, 24.6]) R.box(x, 2.6, -27.94, .3, .3, .06, [1,.2,.1], 0, 1); lights.push({ x:22, y:3, z:-26.5, r:9, c:[1.2,.35,.25] });
       for (const [x,z] of [[-16,20],[17,20],[0,-34]]) lamp(x, z, [1,1,.9], 12);
       locker(-16.5, -18, 1.5708); locker(16.5, 10, -1.5708); locker(-16.5, 10, 1.5708); locker(16.5, -18, -1.5708);
       R.flat(0, .035, 0, 7.6, 7.6, [.95,.95,.95], TX.hazard, 1.9); R.flat(0, .045, 0, 6.6, 6.6, [.34,.34,.37], TX.concrete, 2.2);
     } },
-    lab: { name:['Laboratorium Nol','Laboratory Zero'], start:[0,34,0], indoor:1, build() {
+    lab: { name:['Laboratorium Nol','Laboratory Zero'], start:[0,34,0], indoor:1, meet:[0,20], build() {
       ground([.56,.62,.66], 'tile', 2); border('metal', [.45,.55,.6], 3.8); ceiling([.3,.34,.36], 'metal');
       for (const at of [-24,24]) for (const [a,b] of [[-40,-12],[-4,4],[12,40]]) WALL(at, (a+b)/2, 1.2, b-a, 3.8, 'metal', [.5,.62,.68]);
       for (const at of [-18,18]) for (const [a,b] of [[-24,-6],[6,24]]) WALL((a+b)/2, at, b-a, 1.2, 3.8, 'metal', [.5,.62,.68]);
@@ -233,15 +261,46 @@ const World = (() => {
     } },
   };
 
+  MAPS.jatuh = { ...MAPS.hutan, name:['Lokasi Jatuh','Crash Site'], start:[0,2,0], story:1, build() {
+    MAPS.hutan.build();
+    R.push(); R.translate(-.5, -.5, -9.5); R.rotY(.7); R.rotZ(.5); Game.drawHeli(0, 0, 0, 0); R.pop();
+    add(-.5, -9.5, 3.2, 4, 2.2);
+    for (const [x,z] of [[1.8,-10.5],[-2.4,-11]]) { fires.push({ x, z }); lights.push({ x, y:1.8, z, r:10, c:[1.8,.75,.2], fire:1 }); }
+  } };
+  // adegan kendaraan punya lokasi sendiri supaya tidak menembus bangunan
+  MAPS.jalan = { name:['Jalan Raya','Highway'], start:[0,20,0], cine:1, build() {
+    ground([.42,.46,.34], 'grass'); border('leaves', [.3,.4,.3], 7);
+    R.flat(0, .012, 0, 9, 84, [.56,.56,.58], TX.asphalt, 3);
+    for (let z = -40; z < 42; z += 5) R.flat(0, .025, z, .22, 2.2, [.85,.72,.2]);
+    for (let z = -38; z <= 38; z += 4.6) for (const k of [-1,1]) { tree(k*(9.5 + rnd()*4), z + rnd()*2, rnd() < .6); if (rnd() < .7) tree(k*(17 + rnd()*14), z, true); }
+    for (let z = -32; z <= 32; z += 16) for (const k of [-1,1]) lamp(k*6.6, z + (k > 0 ? 0 : 8));
+    burncar(-6.4, -9, 1); car(6.6, -24, 1, [.2,.32,.5]); barrel(-5.6, 13);
+  } };
+  MAPS.lz = { name:['Titik Jemput','Landing Zone'], start:[0,14,0], cine:1, build() {
+    ground([.52,.54,.48], 'concrete'); border('leaves', [.3,.4,.3], 7);
+    R.flat(0, .02, -6, 11, 11, [.95,.95,.95], TX.hazard, 1.9); R.flat(0, .03, -6, 9.6, 9.6, [.36,.37,.4], TX.concrete, 2.2);
+    for (const x of [-1.4,1.4]) R.box(x, .045, -6, .5, .02, 4, [.95,.95,.9], 0, .3); R.box(0, .045, -6, 2.3, .02, .5, [.95,.95,.9], 0, .3);
+    for (let i = -16; i <= 16; i += 8) for (const [x,z,a] of [[i,-20,0],[-20,i,1.5708],[20,i,1.5708]]) { R.push(); R.translate(x, 0, z); R.rotY(a); R.panel(0, 1.2, 0, 8, 2.4, [1,1,1], TX.fence); R.pop(); }
+    for (const [x,z] of [[-10,-14],[10,-14],[-10,6],[10,6]]) lamp(x, z, [1,1,.9], 14);
+    crate(-8, -5, 1.2); crate(-8.4, -3.6, 1); barrel(8, -9); barrel(8.9, -8.2);
+    for (let x = -36; x <= 36; x += 6) tree(x, -26 - rnd()*8, true);
+  } };
+
   // low = tinggi rintangan yang boleh dilewati (saat melompat)
-  const blocked = (x, z, r, low = 0) => solids.some(s => s.h > low && Math.abs(x - s.x) < s.w/2 + r && Math.abs(z - s.z) < s.d/2 + r);
+  function blocked(x, z, r, low = 0) {
+    for (let i = cellOf(x - r), i1 = cellOf(x + r); i <= i1; i++) for (let j = cellOf(z - r), j1 = cellOf(z + r); j <= j1; j++)
+      for (const s of grid[j*GN + i]) if (s.h > low && Math.abs(x - s.x) < s.w/2 + r && Math.abs(z - s.z) < s.d/2 + r) return true;
+    return false;
+  }
   function move(e, dx, dz, r, low = 0) {
     if (!blocked(e.x + dx, e.z, r, low)) e.x += dx;
     if (!blocked(e.x, e.z + dz, r, low)) e.z += dz;
   }
   function ray(ox, oy, oz, dx, dy, dz, max = 80) {
     let best = dy < 0 ? Math.min(max, -oy / dy) : max;
+    const ex = ox + dx*best, ez = oz + dz*best, lx = Math.min(ox, ex), hx = Math.max(ox, ex), lz = Math.min(oz, ez), hz = Math.max(oz, ez);
     for (const s of solids) {
+      if (s.x + s.w/2 < lx || s.x - s.w/2 > hx || s.z + s.d/2 < lz || s.z - s.d/2 > hz) continue;
       let t0 = 0, t1 = best, a, b;
       a = (s.x - s.w/2 - ox)/(dx || 1e-9); b = (s.x + s.w/2 - ox)/(dx || 1e-9); t0 = Math.max(t0, a < b ? a : b); t1 = Math.min(t1, a < b ? b : a); if (t0 > t1) continue;
       a = (s.z - s.d/2 - oz)/(dz || 1e-9); b = (s.z + s.d/2 - oz)/(dz || 1e-9); t0 = Math.max(t0, a < b ? a : b); t1 = Math.min(t1, a < b ? b : a); if (t0 > t1) continue;
@@ -287,15 +346,15 @@ const World = (() => {
   }
   function load(name) {
     if (name === key) return;
-    key = name; solids = []; lights = []; fires = []; flickers = []; seed = 99 + name.length*13;
+    key = name; solids = []; grid = Array.from({ length:GN*GN }, () => []); lights = []; fires = []; flickers = []; seed = 99 + name.length*13;
     info = { ...MAPS[name], key:name, lockers:[] };
     R.bake(() => {
       info.build();
-      decorate(name);
+      if (!info.cine) decorate(name);
       // setiap peta punya cukup loker untuk bersembunyi
-      for (let k = 0; k < 400 && name !== 'ruang' && name !== 'kabin' && info.lockers.length < 9; k++) {
+      for (let k = 0; k < 400 && name !== 'ruang' && name !== 'kabin' && !info.cine && info.lockers.length < 9; k++) {
         const x = (rnd()-.5)*66, z = (rnd()-.5)*66;
-        if (!blocked(x, z, 1.4) && Math.hypot(x - info.start[0], z - info.start[1]) > 7 && Math.hypot(x - HELI.x, z - HELI.z) > 7 && !info.lockers.some(l => Math.hypot(l.x - x, l.z - z) < 14)) locker(x, z, (rnd()*4|0)*1.5708);
+        if (!blocked(x, z, 1.4) && clear(x, z, 5) && Math.hypot(x - info.start[0], z - info.start[1]) > 7 && Math.hypot(x - HELI.x, z - HELI.z) > 7 && !info.lockers.some(l => Math.hypot(l.x - x, l.z - z) < 14)) locker(x, z, (rnd()*4|0)*1.5708);
       }
     });
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) open[j*N+i] = blocked(i - HALF + .5, j - HALF + .5, .45) ? 0 : 1;
@@ -304,12 +363,14 @@ const World = (() => {
     flow(s.x, s.z); for (let k = 0; k < N*N; k++) reach[k] = dist[k] >= 0 ? 1 : 0;
   }
 
-  function drawDynamic(time) {
-    for (const f of fires) for (let i = 0; i < 3; i++) {
+  function drawDynamic(time, cam) {
+    const skip = (x, z) => cam && (x-cam.x)**2 + (z-cam.z)**2 > 1600;
+    for (const f of fires) if (!skip(f.x, f.z)) for (let i = 0; i < 3; i++) {
       R.push(); R.translate(f.x, 1.35 + Math.sin(time*11 + i*2 + f.x)*.07, f.z); R.rotY(i*1.05 + time*.7);
       R.panel(0, 0, 0, .7, .75 + Math.sin(time*17 + i)*.14, [1,1,1], TX.fire, 1); R.pop();
     }
     for (const m of flickers) {
+      if (skip(m.x, m.z)) continue;
       R.push(); R.translate(m.x, 0, m.z); R.rotY(m.a);
       const on = Math.sin(time*13 + m.wx*7 + m.y) + Math.sin(time*5.3 + m.off) > -.4;
       R.panel(m.wx, m.y, m.off + .04, 1.1, 1.3, on ? [.95,.9,.8] : [.3,.3,.34], on ? TX.winLit : TX.winDark, on ? .75 : 0); R.pop();

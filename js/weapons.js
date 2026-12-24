@@ -11,25 +11,25 @@ const STEEL=[.55,.57,.62], DARK=[.3,.31,.34], BLACK=[.17,.17,.19], WOOD=[.75,.46
 const W = (name, r, cls, dmg, rate, mag, res, spread, reload, more) => ({ name, r, cls, dmg, rate, mag, res, spread, reload, pellets:1, ...more });
 const WEAPONS = {
   g9:       W('Pistol G9',        0,'pistol',  40, .24, 15, Infinity, .008, 1.1, { skin:[DARK,BLACK] }),
-  revolver: W('Revolver Sheriff', 0,'revolver',110,.5,   6,  60, .006, 1.8, { skin:[STEEL,WOOD] }),
-  mpkilat:  W('SMG Kilat',        0,'smg',     27, .075, 32, 224, .034, 1.6, { auto:1, skin:[DARK,BLACK] }),
+  revolver: W('Sheriff Revolver', 0,'revolver',110,.5,   6,  60, .006, 1.8, { skin:[STEEL,WOOD] }),
+  mpkilat:  W('Flash SMG',        0,'smg',     27, .075, 32, 224, .034, 1.6, { auto:1, skin:[DARK,BLACK] }),
   ar7:      W('AR-7 Kalamaya',    0,'rifle',   46, .115, 30, 210, .018, 1.8, { auto:1, skin:[DARK,BLACK] }),
-  pompa:    W('Shotgun Tua',      0,'shotgun', 30, .85,  6,  48, .08,  2.2, { pellets:8, skin:[DARK,WOOD] }),
-  dual:     W('Dua Serangkai',    1,'pistol',  40, .15,  30, 240, .02,  1.7, { pellets:2, dual:1, skin:[STEEL,BLACK] }),
-  tawon:    W('SMG Tawon',        1,'smg',     30, .052, 50, 350, .036, 1.7, { auto:1, skin:[TAN,BLACK] }),
-  rimba:    W('KR-47 Rimba',      1,'rifle',   62, .12,  30, 210, .024, 2,   { auto:1, skin:[DARK,WOOD] }),
-  gempur:   W('Shotgun Gempur',   1,'shotgun', 30, .34,  10, 80,  .09,  2.4, { pellets:9, auto:1, skin:[OLIVE,BLACK] }),
-  elang:    W('Elang Senja',      1,'sniper',  420,1.05, 6,  42,  .001, 2.4, { pierce:1, scope:1, skin:[TAN,WOOD] }),
-  badak:    W('Mitraliur Badak',  2,'lmg',     52, .085, 100,400, .038, 3.4, { auto:1, skin:[OLIVE,BLACK] }),
-  hantu:    W('Hantu Malam',      2,'sniper',  900,.9,   6,  48,  .001, 2.2, { pierce:1, scope:1, skin:[BLACK,PURPLE] }),
-  trisula:  W('Trisula Burst',    2,'rifle',   74, .34,  36, 216, .012, 1.7, { auto:1, burst:3, skin:[STEEL,RED] }),
-  mortir:   W('Mortir Saku',      2,'launcher',320,.75,  6,  36,  .01,  2.8, { boom:4.2, speed:24, skin:[OLIVE,TAN] }),
-  panah:    W('Panah Peledak',    2,'crossbow',420,.9,   1,  40,  .002, 1.1, { boom:3.6, speed:42, skin:[BLACK,RED] }),
-  naga:     W('Minigun Naga Api', 3,'minigun', 40, .045, 200,600, .045, 4,   { auto:1, fx:'burn', skin:[BLACK,ORANGE] }),
-  halilintar:W('Halilintar',      3,'tesla',   130,.2,   40, 200, .01,  2.2, { auto:1, fx:'chain', skin:[WHITE,CYAN] }),
-  asura:    W('Meriam ASURA',     3,'asura',   260,.17,  30, 180, .01,  2,   { auto:1, pierce:1, skin:[BLACK,PURPLE] }),
-  beku:     W('Zamrud Beku',      3,'freeze',  90, .09,  80, 400, .02,  2.4, { auto:1, pierce:1, fx:'slow', skin:[WHITE,CYAN] }),
-  gunung:   W('Gugur Gunung',     3,'rocket',  1400,1.2, 3,  18,  .004, 3,   { boom:6.5, speed:30, skin:[OLIVE,RED] }),
+  pompa:    W('Old Shotgun',      0,'shotgun', 30, .85,  6,  48, .08,  2.2, { pellets:8, skin:[DARK,WOOD] }),
+  dual:     W('Twin Pistols',    1,'pistol',  40, .15,  30, 240, .02,  1.7, { pellets:2, dual:1, skin:[STEEL,BLACK] }),
+  tawon:    W('Wasp SMG',        1,'smg',     30, .052, 50, 350, .036, 1.7, { auto:1, skin:[TAN,BLACK] }),
+  rimba:    W('KR-47 Jungle',      1,'rifle',   62, .12,  30, 210, .024, 2,   { auto:1, skin:[DARK,WOOD] }),
+  gempur:   W('Breacher Shotgun',   1,'shotgun', 30, .34,  10, 80,  .09,  2.4, { pellets:9, auto:1, skin:[OLIVE,BLACK] }),
+  elang:    W('Dusk Eagle',      1,'sniper',  420,1.05, 6,  42,  .001, 2.4, { pierce:1, scope:1, skin:[TAN,WOOD] }),
+  badak:    W('Rhino LMG',  2,'lmg',     52, .085, 100,400, .038, 3.4, { auto:1, skin:[OLIVE,BLACK] }),
+  hantu:    W('Night Ghost',      2,'sniper',  900,.9,   6,  48,  .001, 2.2, { pierce:1, scope:1, skin:[BLACK,PURPLE] }),
+  trisula:  W('Trident Burst',    2,'rifle',   74, .34,  36, 216, .012, 1.7, { auto:1, burst:3, skin:[STEEL,RED] }),
+  mortir:   W('Pocket Mortar',      2,'launcher',320,.75,  6,  36,  .01,  2.8, { boom:4.2, speed:24, skin:[OLIVE,TAN] }),
+  panah:    W('Blast Crossbow',    2,'crossbow',420,.9,   1,  40,  .002, 1.1, { boom:3.6, speed:42, skin:[BLACK,RED] }),
+  naga:     W('Dragonfire Minigun', 3,'minigun', 40, .045, 200,600, .045, 4,   { auto:1, fx:'burn', skin:[BLACK,ORANGE] }),
+  halilintar:W('Thunderbolt',      3,'tesla',   130,.2,   40, 200, .01,  2.2, { auto:1, fx:'chain', skin:[WHITE,CYAN] }),
+  asura:    W('ASURA Cannon',     3,'asura',   260,.17,  30, 180, .01,  2,   { auto:1, pierce:1, skin:[BLACK,PURPLE] }),
+  beku:     W('Frost Emerald',      3,'freeze',  90, .09,  80, 400, .02,  2.4, { auto:1, pierce:1, fx:'slow', skin:[WHITE,CYAN] }),
+  gunung:   W('Landslide',     3,'rocket',  1400,1.2, 3,  18,  .004, 3,   { boom:6.5, speed:30, skin:[OLIVE,RED] }),
 };
 
 /* Model: daftar bagian [jenis, x,y,z, lebar/radius, tinggi, panjang, warna, tekstur, glow]. Moncong ke arah -z. */
@@ -92,9 +92,9 @@ function weaponIcon(id) {
 }
 
 const Store = (() => {
-  const fresh = () => ({ diff:1, docs5:{}, unlocked5:0, endings5:{}, coins:1000, owned:{ g9:1, ar7:1 }, load:['g9','ar7'], pity:0, height:300, lang:'id', music:true, sfx:true, unlocked:0, docs:{}, flags:{}, endings:{}, run:null });
+  const fresh = () => ({ diff:1, docs5:{}, unlocked5:0, endings5:{}, coins:1000, owned:{ g9:1, ar7:1 }, load:['g9','ar7'], pity:0, ver:51, gfx:'auto', autoLevel:null, lang:'en', music:true, sfx:true, unlocked:0, docs:{}, flags:{}, endings:{}, run:null });
   let data = fresh();
-  try { data = { ...data, ...JSON.parse(localStorage.getItem('asura_save') || '{}') }; } catch {}
+  try { const old = JSON.parse(localStorage.getItem('asura_save') || '{}'); if (!old.ver) delete old.lang; data = { ...data, ...old, ver:51 }; } catch {}
   const save = () => { try { localStorage.setItem('asura_save', JSON.stringify(data)); } catch {} };
   const ofRarity = r => Object.keys(WEAPONS).filter(k => WEAPONS[k].r === r);
   function roll(key) {
