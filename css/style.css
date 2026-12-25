@@ -104,3 +104,22 @@ body:not(.survival):not(.zombie) .nade{display:none}
 #cine{position:fixed;inset:0;border-top:9vh solid #000;border-bottom:13vh solid #000}
 #cine p{position:absolute;bottom:-10vh;left:0;right:0;text-align:center;font-size:15px;color:#eee;margin:0;padding:0 8px}
 #cine button{position:absolute;right:10px;top:-7.5vh;padding:5px 12px;background:#1b1213;border:1px solid #6b2a26;color:#eee;font-weight:700;border-radius:4px}
+
+/* 6.0 */
+#timer{font-size:18px;font-weight:900;color:#ffd76a}#timer:empty{display:none}
+#bossbar{position:relative;height:15px}#bossbar b{position:absolute;inset:0;font-size:10px;line-height:13px;white-space:nowrap;overflow:hidden}
+#stam{display:flex;align-items:center;gap:3px;margin-bottom:3px;font-size:11px;line-height:1}#stam #stamina{margin:0;height:6px}#stam.tired #stamina i{background:#f84}
+.run{right:188px;bottom:132px;font-size:17px;line-height:1}.run span{font-size:9px}
+.lab{right:56px;top:130px;width:38px;height:38px;font-size:17px}body:not(.sandbox) .lab{display:none}
+#tapbtn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:140px;height:140px;border-radius:50%;border:4px solid #fff;background:#c0180edd;color:#fff;font-size:24px;font-weight:900;pointer-events:auto;z-index:4;animation:tap .16s infinite alternate}
+@keyframes tap{to{transform:translate(-50%,-50%) scale(1.12)}}
+#tapbtn i{display:block;height:8px;margin:8px 22px 0;background:#0009}#tapbtn b{display:block;height:100%;width:0;background:#ffd76a}
+#wheel{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);display:flex;gap:4px;max-width:72vw;overflow-x:auto;pointer-events:auto;touch-action:pan-x;z-index:3}
+#wheel div{width:66px;flex:none;border:2px solid #fff4;border-radius:6px;background:#000c;padding:3px;font-size:8px;line-height:1.2;text-align:center}
+#wheel div.sel{border-color:#ffd76a;background:#4a3a10e0}#wheel img{width:100%;image-rendering:pixelated}#wheel big{font-size:18px}
+#screen>.grid{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+.grid span{padding:8px 10px;border:1px solid #6b2a26;border-radius:6px;background:#1b1213;font-size:12px;cursor:pointer}
+.mutate{right:120px;bottom:30px;width:56px;height:56px;font-size:9px;border-color:#7f6}
+body:not(.zombie) .mutate{display:none}body.zombie .reload{display:none}
+.mutate.ready{background:#2a9a20;color:#fff;animation:mut .35s infinite alternate}.mutate.off{opacity:.25}
+@keyframes mut{to{transform:scale(1.18)}}

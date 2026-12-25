@@ -224,5 +224,5 @@ const Dialog = (() => {
     if (!done) return;
     if (e.code === 'Escape') finish(); else if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); next(); }
   });
-  return { play, portrait, color, setStage, setTalk, render, look: n => LOOK[n], get open() { return !!done; } };
+  return { play, portrait, color, setStage, setTalk, render, add(n, cast, look) { CAST[n] = cast; if (look.col) LOOK[n] = look; }, look: n => LOOK[n], get open() { return !!done; } };
 })();

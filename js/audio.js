@@ -85,12 +85,15 @@ const SFX = (() => {
     boss:    { bpm:142, chords:[m_(0), M_(1), m_(0), m_(-1)], ost:[0,3,0,3,1,3,0,2], lead:[36,0,0,37,0,0,36,0, 43,0,42,0,39,0,37,0], horn:1, brass:1, drum:'war' },
     silent:  { bpm:30,  chords:[[0,6,13], [-1,6,12]], lead:[0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0] },
     horror:  { bpm:46,  chords:[[0,1,6], [0,1,7], [-1,5,6], [0,6,13]], lead:[0,0,0,49,0,0,0,0, 0,48,0,0,0,0,54,0], drum:'heart' },
+    // lagu epik: genderang perang, paduan suara, tiup logam, dan tema kepahlawanan
+    epic:    { bpm:136, chords:[m_(0), M_(-4), M_(3), M_(-2), m_(0), M_(-4), m_(5), M_(-5)], ost:[0,0,2,0,1,0,3,1], lead:[36,0,0,36,39,0,43,0, 41,0,0,39,36,0,0,0, 39,0,0,39,43,0,46,0, 45,0,43,0,41,0,38,0, 48,0,0,0,46,0,43,0, 44,0,0,0,43,0,39,0, 41,0,43,0,44,0,46,0, 47,0,0,0,47,0,0,0], horn:1, brass:1, choir:1, drum:'epic' },
     victory: { bpm:88,  chords:[M_(3), M_(-2), M_(-4), M_(3)], ost:[0,1,2,3,2,1,2,1], lead:[39,0,0,43,0,0,46,0, 45,0,0,41,0,0,38,0, 39,0,0,0,43,0,41,0, 46,0,0,0,0,0,0,0], horn:1, drum:'swell' },
   };
   function strings(t, n, dur, vol) { for (const d of [.996, 1, 1.005]) tone('sawtooth', N(n)*d, N(n)*d, vol, dur, { t, bus:musBus, hz:1100, attack:dur*.35, wet:.7 }); }
   function piano(t, n, vol) { tone('triangle', N(n), N(n), vol, 1.7, { t, bus:musBus, hz:2600, attack:.008, wet:.6 }); tone('sine', N(n+12), N(n+12), vol*.3, .9, { t, bus:musBus, hz:4000, wet:.6 }); }
   function horn(t, n, dur, vol) { tone('sawtooth', N(n), N(n)*1.002, vol, dur, { t, bus:musBus, hz:900, attack:dur*.18, wet:.8, vib:4.5, depth:.008 }); tone('triangle', N(n-12), N(n-12), vol, dur, { t, bus:musBus, hz:700, attack:dur*.18, wet:.8 }); }
   function braam(t, n, vol) { for (const d of [.5, 1, 1.008, 1.5]) tone('sawtooth', N(n)*d, N(n)*d*.985, vol, 2.6, { t, bus:musBus, hz:520, attack:.12, wet:.9 }); }
+  function choir(t, n, dur, vol) { for (const d of [.994, 1.006]) tone('sawtooth', N(n)*d, N(n)*d, vol, dur, { t, bus:musBus, ftype:'bandpass', hz:850, q:1.6, attack:dur*.3, wet:1, vib:5.5, depth:.012 }); }
   function taiko(t, vol) { tone('sine', 105, 36, vol, .45, { t, bus:musBus, wet:.5 }); hiss(vol*.35, .18, 420, { t, bus:musBus, wet:.5 }); }
   let bars = 0;
   function schedule() {
@@ -101,6 +104,7 @@ const SFX = (() => {
       const t = nextAt, i = step % 8, bar = step/8 | 0, ch = s.chords[bar % s.chords.length], build = Math.min(1, .45 + bars/12);
       if (i === 0) { bars++; strings(t, ch[0], e*8.6, .03*build); for (const n of ch) strings(t, n + 24, e*8.6, .011*build);
         if (s.brass && bar % 4 === 0) braam(t, ch[0] + 12, .035*build); if (s.drum === 'swell' && bar % 2 === 1) hiss(.05*build, e*8, 5000, { t, bus:musBus, ftype:'highpass', attack:e*7, wet:.8 }); }
+      if (s.choir && i === 0 && bars > 2) for (const n of ch) choir(t, n + 36, e*8.4, .03*build);
       const note = k => (k < ch.length ? ch[k] : ch[k % ch.length] + 12) + 12;
       if (s.ost && bars > 1) tone('sawtooth', N(note(s.ost[i])), N(note(s.ost[i])), (s.drum === 'war' ? .05 : .022)*build, e*.8, { t, bus:musBus, hz:s.drum === 'war' ? 900 : 1400, wet:.45 });
       if (s.piano && s.piano[i] !== undefined && (i % 2 === 0 || bars > 2)) piano(t, note(s.piano[i]) + 12, .05);
@@ -108,6 +112,13 @@ const SFX = (() => {
       if (l) { if (mood === 'horror') tone('sine', N(l), N(l)*.93, .045, e*7, { t, bus:musBus, attack:.8, wet:1 });
         else { piano(t, l, .07); if (s.horn && bars > s.chords.length) horn(t, l - 12, e*3.6, .04*build); } }
       if (s.drum === 'war') { if (i === 0 || i === 3 || i === 6 || (mood === 'boss' && i === 7)) taiko(t, .34*build); if (i % 2 && bars > 4) hiss(.035, .07, 3000, { t, bus:musBus, ftype:'bandpass' }); }
+      if (s.drum === 'epic') {
+        if (i === 0 || i === 2 || i === 3 || i === 5 || i === 6) taiko(t, (i ? .26 : .42)*build);
+        if (i === 4) hiss(.16*build, .2, 2200, { t, bus:musBus, ftype:'bandpass', q:.7, wet:.7 });
+        if (i % 2 && bars > 2) hiss(.04, .06, 6000, { t, bus:musBus, ftype:'highpass' });
+        if (i === 0 && bar % 8 === 0) hiss(.14*build, 1.8, 6000, { t, bus:musBus, ftype:'highpass', wet:.9 });
+        if (bar % 8 === 7 && i > 3) taiko(t + e/2, .2*build);
+      }
       if (s.drum === 'pulse' && (i === 0 || i === 3) && bars > 4) taiko(t, .16);
       if (s.drum === 'swell' && i === 0 && bars > s.chords.length) taiko(t, .26*build);
       if (s.drum === 'heart' && (i === 0 || i === 1)) tone('sine', 66, 36, i ? .2 : .32, .2, { t, bus:musBus });
@@ -156,6 +167,15 @@ const SFX = (() => {
     pills: () => { for (let i = 0; i < 5; i++) setTimeout(() => hiss(.14, .03, 3500 + Math.random()*2500, { ftype:'bandpass', q:6 }), i*55); },
     blip: hz => tone('square', hz, hz*.92, .025, .035),
     tick: () => tone('square', 1100, 900, .05, .04),
+    // senjata baru dan bumbu komedi
+    slash: (v = 1) => { hiss(.2*v, .14, 3800, { ftype:'bandpass', q:1.4, attack:.04 }); tone('sine', 2400, 900, .05*v, .1); },
+    chop: (v = 1) => { hiss(.22*v, .16, 1100, { ftype:'bandpass', q:.9, attack:.07 }); tone('triangle', 260, 90, .14*v, .14); },
+    saw: (v = 1) => { tone('sawtooth', 118, 104, .2*v, .13, { bus:gore, hz:1500, vib:38, depth:.14 }); hiss(.09*v, .1, 2400, { ftype:'bandpass', q:1.2 }); },
+    flame: (v = 1) => { hiss(.17*v, .16, 800, { attack:.03 }); hiss(.07*v, .1, 3200, { ftype:'bandpass', attack:.02 }); },
+    glass: () => { for (let i = 0; i < 6; i++) tone('square', 2400 + Math.random()*2800, 1800, .05, .08 + Math.random()*.1); hiss(.3, .2, 5000, { ftype:'highpass' }); },
+    chew: () => { hiss(.3, .09, 900, { ftype:'bandpass', q:3 }); tone('sawtooth', 130, 60, .16, .12, { bus:gore }); },
+    wahwah: () => [[233,0],[220,.42],[208,.84],[196,1.26]].forEach(([f, d]) => setTimeout(() => tone('sawtooth', f, d > 1 ? f*.8 : f, .16, d > 1 ? 1.1 : .4, { hz:900, vib:d > 1 ? 6 : 0, depth:.05, attack:.04 }), d*1000)),
+    rimshot: () => { tone('sine', 190, 120, .25, .1); setTimeout(() => tone('sine', 150, 90, .25, .1), 130); setTimeout(() => hiss(.22, .45, 6000, { ftype:'highpass' }), 300); },
     jackpot: r => { for (let i = 0; i <= r + 1; i++) setTimeout(() => tone('square', 440*(1 + i*.26), 450*(1 + i*.26), .08, .14), i*110); },
   };
 })();

@@ -1,16 +1,17 @@
 'use strict';
-/* Makhluk pengejar: tidak bisa dibunuh, masing-masing punya perilaku sendiri. */
+/* Makhluk pengejar: darahnya tebal, bisa dibunuh, tapi bangkit lagi kurang dari satu menit. */
 const MON = {
-  jagal:    { name:['Si Penjagal','The Butcher'],     spd:3.5, dmg:38, see:22, eye:2.6, sound:'roar' },
-  jangkung: { name:['Si Jangkung','The Tall One'],    spd:3.1, dmg:32, see:34, eye:3.1, sound:'moan' },
-  merayap:  { name:['Si Perayap','The Skitterer'],    spd:3.9, dmg:24, see:17, eye:.9,  sound:'clicks', burst:1 },
-  pengantin:{ name:['Si Pengantin','The Bride'],      spd:4.3, dmg:30, see:24, eye:1.9, sound:'sob', shy:1 },
-  mekar:    { name:['Kepala Mekar','The Bloom'],      spd:3.3, dmg:36, see:13, eye:2,   sound:'gurgle', ears:1 },
+  jagal:    { name:['Si Penjagal','The Butcher'], hp:1700,     spd:3.5, dmg:38, see:22, eye:2.6, sound:'roar' },
+  jangkung: { name:['Si Jangkung','The Tall One'], hp:1400,    spd:3.1, dmg:32, see:34, eye:3.1, sound:'moan' },
+  merayap:  { name:['Si Perayap','The Skitterer'], hp:1000,    spd:3.9, dmg:24, see:17, eye:.9,  sound:'clicks', burst:1 },
+  pengantin:{ name:['Si Pengantin','The Bride'], hp:1200,      spd:4.3, dmg:30, see:24, eye:1.9, sound:'sob', shy:1 },
+  mekar:    { name:['Kepala Mekar','The Bloom'], hp:1550,      spd:3.3, dmg:36, see:13, eye:2,   sound:'gurgle', ears:1 },
 };
 function drawMonster(m, t) {
   const sw = m.frozen ? 0 : Math.sin(m.walk)*.6, hunt = m.chase && !m.frozen, tw = m.frozen ? 0 : (Math.sin(t*23 + m.walk) > .8 ? 1 : 0);
-  if (m.type === 'jagal') return drawZombie({ type:'stalker', id:2, x:m.x, z:m.z, yaw:m.yaw, walk:m.walk, cool:m.cool > .8 ? 1 : 0, flash:0, slow:0 }, t);
+  if (m.type === 'jagal') return drawZombie({ type:'stalker', id:2, x:m.x, z:m.z, yaw:m.yaw, walk:m.walk, cool:m.cool > .8 ? 1 : 0, flash:m.hurt || 0, slow:0, fall:m.fall, sink:m.sink || 0 }, t);
   R.push(); R.translate(m.x, 0, m.z); R.rotY(m.yaw);
+  if (m.fall !== undefined) { R.translate(0, .2*m.fall - (m.sink || 0), 0); R.rotX(-1.5*m.fall*m.fall); }
   if (m.type === 'jangkung') {
     const skin = [.72,.72,.68], dark = [.1,.09,.09];
     for (const s of [-1,1]) limb(s*.17, 1.6, 0, -sw*s*.6, () => { R.box(0, -.45, 0, .11, .9, .11, dark, TX.torn); limb(0, -.88, 0, Math.max(0, -sw*s), () => R.box(0, -.38, .03, .08, .8, .08, skin, TX.flesh)); });

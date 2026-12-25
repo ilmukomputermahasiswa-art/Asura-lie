@@ -20,10 +20,16 @@ Ada di halaman **Releases**:
 3. Embed: ukuran 960 x 540, aktifkan **Fullscreen button** dan **Mobile friendly** (landscape).
 4. Unggah APK, ZIP Windows, dan ZIP Mac sebagai unduhan tambahan, lalu tandai platformnya.
 
-## Isi
+## Isi (6.0)
 
-8 bab (8 lokasi), cuaca malam/hujan/badai, 5 makhluk pengejar, telepon satelit, 4 tingkat kesulitan, Mode Bertahan 10 menit, 2 ending. Naskah: [STORY.md](STORY.md) (bocoran).
+- **Cerita** komedi sinis: 12 bab, bos, 3 ending (baik, buruk, absurd).
+- **Mode Zombie**: 4 bab dengan cerita sendiri. Kamu zombienya, dan bisa bermutasi jadi mini bos.
+- **Bertahan tanpa akhir**: 0–3 bot teman, 6 bos, pengejar, beli senjata dari cetak biru di dinding, isi peluru berbayar, mesin upgrade, minuman kekuatan (darah, lari, pukulan, kecepatan isi, nyawa cadangan).
+- **Sandbox**: panggil zombie, bos, makhluk, senjata, dan bot sesukamu.
+- Senjata termasuk katana, kapak, gergaji mesin, penyembur api, dan molotov.
+
+Naskah cerita: [STORY.md](STORY.md) (bocoran).
 
 ## Kontrol PC
 
-WASD, Shift lari, Space lompat, C jongkok, E pakai, R isi, Q ganti senjata/tinju, V bidik, H perban, J painkiller, N kamera malam, Esc jeda.
+WASD, Shift lari, Space lompat, C jongkok, E pakai/beli, R isi (mode zombie: mutasi), Q atau 1–9 ganti senjata, G granat/terkam, V bidik, H perban, J painkiller, N kamera malam, B panel sandbox, Esc jeda. Kalau digigit, tekan E atau klik berulang-ulang.

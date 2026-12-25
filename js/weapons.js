@@ -30,6 +30,11 @@ const WEAPONS = {
   asura:    W('ASURA Cannon',     3,'asura',   260,.17,  30, 180, .01,  2,   { auto:1, pierce:1, skin:[BLACK,PURPLE] }),
   beku:     W('Frost Emerald',      3,'freeze',  90, .09,  80, 400, .02,  2.4, { auto:1, pierce:1, fx:'slow', skin:[WHITE,CYAN] }),
   gunung:   W('Landslide',     3,'rocket',  1400,1.2, 3,  18,  .004, 3,   { boom:6.5, speed:30, skin:[OLIVE,RED] }),
+  kapak:    W('Fire Axe',        0,'axe',     170, .62, 1,  Infinity, 0, 1,   { auto:1, melee:1, skin:[RED,WOOD] }),
+  molotov:  W('Molotov Cocktail',1,'molotov', 90,  .8,  1,  9,   0,    .9,  { skin:[GREEN,WHITE] }),
+  gergaji:  W('Chainsaw',        2,'chainsaw',34,  .09, 120,360, 0,    2.6, { auto:1, melee:1, skin:[ORANGE,BLACK] }),
+  katana:   W('Katana',            2,'katana',  260, .36, 1,  Infinity, 0, 1,   { auto:1, melee:1, skin:[[.82,.86,.92],RED] }),
+  semprot:  W('Flamethrower',    2,'flame',   13,  .06, 120,360, 0,    3,   { auto:1, skin:[RED,DARK] }),
 };
 
 /* Model: daftar bagian [jenis, x,y,z, lebar/radius, tinggi, panjang, warna, tekstur, glow]. Moncong ke arah -z. */
@@ -63,6 +68,13 @@ function weaponModel(id) {
     case 'asura': B(0,0,-.08,.095,.115,.34,a); B(0,.0,-.1,.102,.035,.18,b,TX.energy,1); C(0,.01,-.36,.04,.2,DARK); for (const [x,y] of [[0,.07],[-.06,-.03],[.06,-.03]]) { B(x,y,-.48,.022,.022,.22,a); B(x,y,-.6,.014,.014,.04,b,0,1); }
       C(0,.01,-.48,.02,.05,[1,.6,1],TX.energy,1); B(0,.085,-.02,.02,.04,.16,GOLD); grip(BLACK); B(0,-.02,.18,.06,.1,.16,a); muzzle = -.63; break;
     case 'freeze': B(0,0,-.08,.08,.1,.32,a); C(0,-.085,-.1,.045,.22,b,TX.energy,1); C(0,.01,-.36,.035,.24,STEEL); C(0,.01,-.49,.055,.04,a); C(0,.01,-.52,.028,.02,b,0,1); for (const x of [-.05,.05]) B(x,.02,-.3,.008,.05,.18,b,TX.energy,1); grip(BLACK); B(0,-.02,.17,.05,.08,.16,a); muzzle = -.54; break;
+    case 'katana': B(0,.008,-.5,.011,.05,.74,a,TX.metal,.35); B(0,.012,-.9,.01,.032,.07,a,TX.metal,.35); B(0,0,-.11,.07,.075,.022,GOLD); B(0,0,.02,.032,.042,.24,b,TX.cloth); B(0,0,.155,.038,.048,.03,GOLD);
+      for (let i = 0; i < 4; i++) B(0,0,-.06+i*.055,.036,.046,.014,BLACK); muzzle = -.94; break;
+    case 'axe': B(0,0,-.12,.034,.034,.46,b,TX.wood); B(0,0,.12,.044,.044,.05,BLACK); B(0,.055,-.32,.036,.14,.1,a,TX.paint); B(0,.14,-.32,.014,.035,.12,STEEL); B(0,-.045,-.32,.03,.05,.05,a,TX.paint); muzzle = -.4; break;
+    case 'molotov': B(0,0,-.08,.085,.15,.085,a,TX.energy,.25); B(0,.1,-.08,.035,.06,.035,a); B(0,.15,-.08,.028,.05,.028,b,TX.cloth); B(0,.19,-.08,.035,.05,.035,ORANGE,TX.fire,1); B(0,-.01,-.035,.06,.06,.004,WHITE); muzzle = -.14; break;
+    case 'chainsaw': B(0,0,.02,.11,.13,.22,a,TX.paint); B(.02,.1,0,.025,.025,.18,BLACK); B(.02,.07,-.08,.025,.07,.025,BLACK); B(0,-.01,-.34,.022,.08,.48,STEEL); B(0,-.01,-.59,.022,.05,.04,STEEL);
+      for (let i = 0; i < 9; i++) { B(0,.038,-.14-i*.052,.028,.02,.022,DARK); B(0,-.058,-.14-i*.052,.028,.02,.022,DARK); } grip(BLACK); B(0,0,.16,.05,.06,.08,b); muzzle = -.6; break;
+    case 'flame': C(0,.01,-.27,.028,.46,b); C(0,.01,-.52,.046,.07,BLACK); C(0,-.085,-.05,.066,.27,a,TX.paint); C(.095,-.055,.02,.045,.22,a,TX.paint); B(0,-.02,-.56,.018,.026,.02,[.3,.7,1],TX.fire,1); B(0,.05,-.2,.02,.04,.1,GOLD); grip(BLACK); B(0,-.02,.18,.045,.09,.14,BLACK); muzzle = -.57; break;
     case 'rocket': C(0,.04,-.16,.072,.72,a,TX.paint); C(0,.04,-.55,.088,.07,DARK); C(0,.04,.22,.088,.06,DARK); C(0,.04,-.62,.052,.08,b,TX.hazard); C(0,.04,-.68,.026,.05,b); B(0,.13,-.18,.028,.06,.09,BLACK); grip(BLACK); B(0,-.07,-.24,.032,.09,.04,BLACK); muzzle = -.72; break;
   }
   return MODELS[id] = { parts, muzzle };
@@ -92,9 +104,13 @@ function weaponIcon(id) {
 }
 
 const Store = (() => {
-  const fresh = () => ({ diff:1, docs5:{}, unlocked5:0, endings5:{}, coins:1000, owned:{ g9:1, ar7:1 }, load:['g9','ar7'], pity:0, ver:51, gfx:'auto', autoLevel:null, lang:'en', music:true, sfx:true, unlocked:0, docs:{}, flags:{}, endings:{}, run:null });
+  const fresh = () => ({ diff:1, docs5:{}, unlocked5:0, endings5:{}, coins:1000, owned:{ g9:1, ar7:1, kapak:1, molotov:1, gergaji:1, semprot:1, katana:1 }, zunlocked:0, load:['g9','ar7'], pity:0, ver:60, gfx:'auto', autoLevel:null, lang:'en', music:true, sfx:true, unlocked:0, docs:{}, flags:{}, endings:{}, run:null });
   let data = fresh();
-  try { const old = JSON.parse(localStorage.getItem('asura_save') || '{}'); if (!old.ver) delete old.lang; data = { ...data, ...old, ver:51 }; } catch {}
+  try { const old = JSON.parse(localStorage.getItem('asura_save') || '{}'); if (!old.ver) delete old.lang; data = { ...data, ...old, ver:60 };
+    // 6.0: empat senjata baru dibagikan gratis; bab terakhir bergeser dari nomor 8 ke 12
+    for (const k of ['kapak','molotov','gergaji','semprot','katana']) data.owned[k] = data.owned[k] || 1;
+    if (old.ver && old.ver < 60) { if (data.docs5?.[7]) { data.docs5[11] = true; delete data.docs5[7]; } if (Object.keys(data.endings5 || {}).length) data.unlocked5 = 11; }
+  } catch {}
   const save = () => { try { localStorage.setItem('asura_save', JSON.stringify(data)); } catch {} };
   const ofRarity = r => Object.keys(WEAPONS).filter(k => WEAPONS[k].r === r);
   function roll(key) {

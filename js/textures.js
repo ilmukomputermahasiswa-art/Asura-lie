@@ -4,7 +4,7 @@ const TX = (() => {
   const T = { white:0, brick:1, concrete:2, plaster:3, asphalt:4, paving:5, rust:6, planks:7, crate:8, sandbag:9, winLit:10, winDark:11,
     door:12, roof:13, camo:14, cloth:15, torn:16, flesh:17, zface1:18, zface2:19, zface3:20, face1:21, face2:22, face3:23, vest:24,
     leaves:38, tile:39, water:40, container:41, grass:42, thatch:43, fence:44,
-    pharmacy:45, ranger:46, exit:47, records:48, labsign:49,
+    pharmacy:45, ranger:46, exit:47, records:48, labsign:49, sale:50, onair:51, form:52, fun:53,
     metal:25, wood:26, blood:27, poster:28, sign:29, fire:30, energy:31, paint:32, hazard:33, skyline:34, moon:35, dirt:36, shutter:37 };
   const cv = document.createElement('canvas'); cv.width = cv.height = 512;
   const c = cv.getContext('2d');
@@ -92,6 +92,7 @@ const TX = (() => {
   });
   plate(T.pharmacy, 'PHARMACY', '#e8f2e8', '#14803a'); plate(T.ranger, 'RANGER POST', '#d9c79a', '#4a2c10'); plate(T.exit, 'EXIT STAIRS', '#14803a', '#ffffff');
   plate(T.records, 'RECORDS', '#dfe6e8', '#20343c'); plate(T.labsign, 'LAB ZERO', '#d3a617', '#17150f');
+  plate(T.sale, 'SALE 100% OFF', '#d81b4a', '#fff3a0'); plate(T.onair, 'ON AIR', '#9c0d0d', '#ffffff'); plate(T.form, 'FORM 27-B HERE', '#e9e2c4', '#3a2c14'); plate(T.fun, 'FUN IS MANDATORY', '#f2c200', '#7a0f50');
 
   R.texture(cv);
   return T;

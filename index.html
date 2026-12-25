@@ -11,15 +11,17 @@
 <div id="hud" class="hidden">
   <div id="rec" class="hidden"><span></span></div><div id="vignette"></div><div id="scope" class="hidden"></div>
   <div id="cross">+</div><div id="hitmark">✕</div>
-  <div id="top"><div id="objective"></div><div id="bossbar" class="hidden"><i></i></div></div>
+  <div id="top"><div id="objective"></div><div id="timer"></div><div id="bossbar" class="hidden"><i></i><b></b></div></div>
   <canvas id="radar" width="120" height="120"></canvas>
   <div id="squad"></div>
   <div id="bottom">
-    <div id="hpwrap"><div id="stamina" class="hidden"><i></i></div><div id="hpbar"><i></i></div><span id="points"></span></div>
+    <div id="hpwrap"><div id="stam"><span>⚡</span><div id="stamina"><i></i></div></div><div id="hpbar"><i></i></div><span id="points"></span></div>
     <div id="ammo"></div><div id="kit"></div>
   </div>
   <div id="radio"></div>
   <div id="prompt"></div><div id="toast"></div>
+  <div id="wheel" class="hidden"></div>
+  <button data-k="tap" id="tapbtn" class="hidden"><span>TAP!</span><i><b></b></i></button>
   <div id="touch">
     <div id="stick"><b></b></div>
     <button data-k="fire" class="t fire">FIRE</button>
@@ -33,6 +35,9 @@
     <button data-k="pill" class="t pill">PILLS</button>
     <button data-k="nv" class="t nv">CAMERA</button>
     <button data-k="crouch" class="t crouch">CROUCH</button>
+    <button data-k="run" class="t run">🏃<br><span>RUN</span></button>
+    <button data-k="lab" class="t lab">🧪</button>
+    <button data-k="mutate" class="t mutate">MUTATE</button>
     <button data-k="pause" class="t pause">II</button>
   </div>
 </div>
@@ -53,6 +58,8 @@
 <script src="js/monsters.js"></script>
 <script src="js/dialog.js"></script>
 <script src="js/cine.js"></script>
+<script src="js/story6.js"></script>
+<script src="js/zombie.js"></script>
 <script src="js/game.js"></script>
 <script src="js/ui.js"></script>
 </body>
