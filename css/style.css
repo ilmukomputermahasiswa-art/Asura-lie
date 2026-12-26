@@ -18,7 +18,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#050607;color:#e8e6d
 #ammo{font-size:18px;font-weight:700;text-align:right}
 #radio{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);width:max-content;max-width:min(600px,70vw);display:flex;gap:8px;align-items:center;font-size:14px}
 #radio:not(:empty){background:#000a;border:1px solid #fff3;padding:5px 9px}
-#radio img{width:36px;height:36px;image-rendering:pixelated}
+#radio>img{width:36px;height:36px;image-rendering:pixelated}
 #radio b{display:block;font-size:11px}
 #prompt{position:absolute;left:50%;top:60%;transform:translateX(-50%);font-weight:700;color:#ffd76a;white-space:nowrap}
 #touch{display:none}
@@ -49,7 +49,7 @@ small{color:#8d877c}
 .coin{color:#ffc53d;font-weight:800}
 #screen>.cards{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
 .card{flex:1;width:122px;padding:6px;border:2px solid var(--c);border-radius:8px;background:linear-gradient(#111014,color-mix(in srgb,var(--c) 26%,#0c0b0e));display:flex;flex-direction:column;align-items:center;font-size:11px;line-height:1.35}
-.card img{width:100%;image-rendering:pixelated}
+.card>img{width:100%;image-rendering:pixelated}
 .card i{color:var(--c);font-style:normal;font-weight:700}
 .cards>div{cursor:pointer;display:flex;flex-direction:column}
 .cards>.locked{opacity:.35;filter:grayscale(1)}
@@ -65,7 +65,7 @@ small{color:#8d877c}
 #dialog h3{position:absolute;left:12px;top:8px;font-size:13px;letter-spacing:2px;color:#d92b1f;max-width:70vw}
 #dialog button{position:absolute;right:10px;top:6px;padding:6px 12px;background:#1b1213;border:1px solid #6b2a26;color:#eee;font-weight:700;border-radius:4px}
 #dialog .box{display:flex;gap:12px;width:min(760px,100%);min-height:118px;margin:0 auto;padding:10px;background:#0b0c10f2;border:2px solid #8f877a;box-shadow:inset 0 0 0 2px #000,0 0 0 2px #000}
-#dialog img{width:96px;height:96px;flex-shrink:0;image-rendering:pixelated;border:2px solid #6b2a26}
+#dialog .box>img{width:96px;height:96px;flex-shrink:0;image-rendering:pixelated;border:2px solid #6b2a26}
 #dialog .box>div{flex:1;display:flex;flex-direction:column}
 #dialog p{margin:4px 0;text-align:left;font-size:15px;line-height:1.45;color:#eee}
 #dialog small{margin-top:auto;text-align:right;font-size:10px}
@@ -95,7 +95,7 @@ body:not(.survival):not(.zombie) .nade{display:none}
 #splash .dev{font-size:clamp(34px,10vw,58px);font-weight:900;letter-spacing:8px;color:#fff;text-shadow:3px 0 #c22,-3px 0 #2aa}
 #splash span{font-size:11px;letter-spacing:3px;color:#777}
 #splash h1{margin:6px 0;font-size:clamp(24px,7vw,42px)}
-#splash .hs{font-size:40px}
+#splash .hs .ic{width:54px;height:54px}
 #splash p{color:#ddd;font-weight:700;letter-spacing:1px;margin:0}
 #splash .bar{width:min(320px,70vw);height:5px;background:#222;margin-top:12px}
 #splash .bar i{display:block;height:100%;width:0;background:#c22}
@@ -109,17 +109,71 @@ body:not(.survival):not(.zombie) .nade{display:none}
 #timer{font-size:18px;font-weight:900;color:#ffd76a}#timer:empty{display:none}
 #bossbar{position:relative;height:15px}#bossbar b{position:absolute;inset:0;font-size:10px;line-height:13px;white-space:nowrap;overflow:hidden}
 #stam{display:flex;align-items:center;gap:3px;margin-bottom:3px;font-size:11px;line-height:1}#stam #stamina{margin:0;height:6px}#stam.tired #stamina i{background:#f84}
-.run{right:188px;bottom:132px;font-size:17px;line-height:1}.run span{font-size:9px}
-.lab{right:56px;top:130px;width:38px;height:38px;font-size:17px}body:not(.sandbox) .lab{display:none}
+.run{right:188px;bottom:132px}
+.lab{right:56px;top:130px;width:38px;height:38px}body:not(.sandbox) .lab{display:none}
 #tapbtn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:140px;height:140px;border-radius:50%;border:4px solid #fff;background:#c0180edd;color:#fff;font-size:24px;font-weight:900;pointer-events:auto;z-index:4;animation:tap .16s infinite alternate}
 @keyframes tap{to{transform:translate(-50%,-50%) scale(1.12)}}
 #tapbtn i{display:block;height:8px;margin:8px 22px 0;background:#0009}#tapbtn b{display:block;height:100%;width:0;background:#ffd76a}
 #wheel{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);display:flex;gap:4px;max-width:72vw;overflow-x:auto;pointer-events:auto;touch-action:pan-x;z-index:3}
 #wheel div{width:66px;flex:none;border:2px solid #fff4;border-radius:6px;background:#000c;padding:3px;font-size:8px;line-height:1.2;text-align:center}
-#wheel div.sel{border-color:#ffd76a;background:#4a3a10e0}#wheel img{width:100%;image-rendering:pixelated}#wheel big{font-size:18px}
+#wheel div.sel{border-color:#ffd76a;background:#4a3a10e0}#wheel img:not(.ic){width:100%;image-rendering:pixelated}#wheel big{font-size:18px}
 #screen>.grid{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
 .grid span{padding:8px 10px;border:1px solid #6b2a26;border-radius:6px;background:#1b1213;font-size:12px;cursor:pointer}
 .mutate{right:120px;bottom:30px;width:56px;height:56px;font-size:9px;border-color:#7f6}
 body:not(.zombie) .mutate{display:none}body.zombie .reload{display:none}
 .mutate.ready{background:#2a9a20;color:#fff;animation:mut .35s infinite alternate}.mutate.off{opacity:.25}
 @keyframes mut{to{transform:scale(1.18)}}
+
+/* 7.0: ikon pixel buatan sendiri */
+.ic{width:1.35em;height:1.35em;image-rendering:pixelated;vertical-align:-.3em;pointer-events:none}
+i[data-ic]{font-style:normal}
+.t>*{pointer-events:none}
+.t>i{display:block;line-height:0}.t .ic{width:30px;height:30px}.t>span{display:block;font-size:8px;line-height:1.05;margin-top:1px}
+.fire .ic{width:46px;height:46px}.pause .ic,.lab .ic{width:24px;height:24px}
+#screen button .ic{width:1.6em;height:1.6em;margin-right:4px;vertical-align:-.45em}
+#wheel .ic.big{width:36px;height:36px}
+#stam .ic{width:13px;height:13px}
+#rec span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#e22;margin-right:5px}
+.rage b,.rage u{display:inline-block;width:7px;height:11px;margin-right:2px;border:1px solid #7f6;text-decoration:none}.rage b{background:#7f6}
+
+/* 7.0: sandbox, mode hantu, atur tombol */
+.t.place,.t.break,.t.ghost,.t.smite,.t.freeze,.t.possess,.t.order{display:none}
+body.sandbox .place{display:block;right:120px;bottom:30px;background:#1d5a2acc}
+body.sandbox .break{display:block;right:188px;bottom:62px;background:#6a3a14cc}
+body.sandbox .ghost{display:block;right:104px;top:40px;width:44px;height:44px;background:#2a3a6acc}
+body.sandbox .ghost .ic{width:22px;height:22px}body.sandbox .ghost span{font-size:7px}
+body.sandbox .reload,body.sandbox .aim,body.sandbox .bandage,body.sandbox .pill,body.sandbox .nv,body.sandbox .mutate{display:none}
+body.sandbox.vessel .reload{display:none}
+body.sandbox.ghost .fire,body.sandbox.ghost .use,body.sandbox.ghost .swap,body.sandbox.ghost .nade{display:none}
+body.sandbox.ghost .smite{display:block;right:24px;bottom:70px;width:82px;height:82px;background:#3a3a9acc}
+body.sandbox.ghost .smite .ic{width:46px;height:46px}
+body.sandbox.ghost .freeze{display:block;right:120px;bottom:100px;background:#14606acc}
+body.sandbox.ghost .possess{display:block;right:100px;bottom:172px;background:#5a2a7acc}
+body.sandbox.ghost .order{display:block;right:30px;bottom:165px;background:#6a5a14cc}
+body.ghost #hud{box-shadow:inset 0 0 90px 24px #5ab4ff55}
+body.ghost #hpwrap,body.ghost #ammo,body.ghost #kit,body.ghost #points{display:none}
+#hotbar{position:absolute;left:50%;bottom:56px;transform:translateX(-50%);display:flex;gap:4px;pointer-events:auto}
+#hotbar:empty,body:not(.sandbox) #hotbar{display:none}
+#hotbar div{width:36px;height:36px;border:2px solid #fff4;border-radius:6px;background:#000a;display:flex;align-items:center;justify-content:center}
+#hotbar div.sel{border-color:#ffd76a;background:#4a3a10e0}
+#hotbar .ic{width:26px;height:26px;vertical-align:0}#hotbar .pic{max-width:32px;max-height:30px;image-rendering:pixelated}
+body.sandbox #radio{bottom:auto;top:56px}
+#screen.wide>*{max-width:760px}
+.grid.tabs span .ic{width:20px;height:20px}
+.grid span.sel,.inv span.sel{border-color:#ffd76a;background:#4a3a10}
+.grid b{align-self:center;font-size:12px}
+#screen>.inv{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;margin-top:10px}
+.inv span{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:3px;padding:7px 3px;border:1px solid #6b2a26;border-radius:8px;background:#1b1213;cursor:pointer}
+.inv .ic{width:38px;height:38px}.inv .pic{width:100%;height:38px;object-fit:contain;image-rendering:pixelated}
+.inv b{font-size:10px;line-height:1.2;text-align:center;font-weight:600}
+.slide{display:flex;flex-direction:column;gap:2px}.slide input{width:100%;height:30px;touch-action:none;accent-color:#d92b1f}
+/* layar atur tombol */
+body.editing #hud{z-index:6}
+body.editing #hud>:not(#touch){display:none}
+body.editing #touch{display:block}
+body.editing .t,body.editing #stick{touch-action:none;cursor:move}
+body.editing .t.pick,body.editing #stick.pick{outline:3px dashed #ffd76a}
+#edit{position:fixed;inset:0;z-index:5;background:radial-gradient(#2a1a1a,#08080a)}
+#edit .bar{position:absolute;left:50%;top:8px;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:min(560px,94vw)}
+#edit button{padding:9px 14px;background:#1b1213;border:1px solid #6b2a26;border-radius:6px;color:#eee;font-weight:700}
+#edit p{position:absolute;left:0;right:0;top:56px;text-align:center;font-size:12px}

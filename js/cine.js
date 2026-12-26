@@ -13,7 +13,7 @@ const Cine = (() => {
   function play(k, onDone) {
     kind = k; t = 0; last = null; done = onDone; flags = {};
     if (k === 'crash') { World.load('hutan'); c = World.free(0, 0); } else { World.load(k === 'heli' ? 'lz' : 'jalan'); c = { x:0, z:0 }; }
-    root.classList.remove('hidden'); $('button').textContent = T('LEWATI ⏭','SKIP ⏭');
+    root.classList.remove('hidden'); $('button').innerHTML = T('LEWATI','SKIP') + ' ' + Icons.html('skip');
     SFX.music(k === 'crash' ? 'boss' : k === 'walk' ? 'horror' : 'victory');
   }
   function finish() { if (!done) return; root.classList.add('hidden'); const f = done; done = null; kind = null; f(); }

@@ -4,7 +4,7 @@ const MON = {
   jagal:    { name:['Si Penjagal','The Butcher'], hp:1700,     spd:3.5, dmg:38, see:22, eye:2.6, sound:'roar' },
   jangkung: { name:['Si Jangkung','The Tall One'], hp:1400,    spd:3.1, dmg:32, see:34, eye:3.1, sound:'moan' },
   merayap:  { name:['Si Perayap','The Skitterer'], hp:1000,    spd:3.9, dmg:24, see:17, eye:.9,  sound:'clicks', burst:1 },
-  pengantin:{ name:['Si Pengantin','The Bride'], hp:1200,      spd:4.3, dmg:30, see:24, eye:1.9, sound:'sob', shy:1 },
+  pengantin:{ name:['Si Pengantin','The Bride'], hp:1200,      spd:4.3, dmg:30, see:24, eye:1.9, sound:'sob', shy:1, eternal:1 },
   mekar:    { name:['Kepala Mekar','The Bloom'], hp:1550,      spd:3.3, dmg:36, see:13, eye:2,   sound:'gurgle', ears:1 },
 };
 function drawMonster(m, t) {

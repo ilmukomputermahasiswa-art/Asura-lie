@@ -6,8 +6,9 @@ const World = (() => {
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const GC = 4, GN = 24, cellOf = v => Math.max(0, Math.min(GN-1, (v + 48)/GC | 0));
   let grid = [];
-  function add(x, z, w, d, h) {
-    const s = { x, z, w, d, h }; solids.push(s);
+  let making = 0, base = null;   // benda buatan pemain ditandai supaya bisa dibongkar ulang
+  function add(x, z, w, d, h, y0 = 0) {
+    const s = { x, z, w, d, h, y0 }; if (making) s.dyn = 1; solids.push(s);
     for (let i = cellOf(x - w/2); i <= cellOf(x + w/2); i++) for (let j = cellOf(z - d/2); j <= cellOf(z + d/2); j++) grid[j*GN + i].push(s);
     return s;
   }
@@ -388,10 +389,16 @@ const World = (() => {
     for (let x = -36; x <= 36; x += 6) tree(x, -26 - rnd()*8, true);
   } };
 
+  // lapangan rata untuk membangun apa saja
+  MAPS.datar = { name:['Lapangan Kosong','Empty Field'], start:[0,12,0], flat:1, build() {
+    ground([.5,.62,.36], 'grass'); border('planks', [.5,.4,.28], 3);
+    for (const [x,z] of [[-30,-30],[30,-30],[-30,30],[30,30]]) lamp(x, z, [1,1,.9], 18);
+  } };
+
   // low = tinggi rintangan yang boleh dilewati (saat melompat)
   function blocked(x, z, r, low = 0) {
     for (let i = cellOf(x - r), i1 = cellOf(x + r); i <= i1; i++) for (let j = cellOf(z - r), j1 = cellOf(z + r); j <= j1; j++)
-      for (const s of grid[j*GN + i]) if (s.h > low && Math.abs(x - s.x) < s.w/2 + r && Math.abs(z - s.z) < s.d/2 + r) return true;
+      for (const s of grid[j*GN + i]) if (s.h > low && s.y0 < low + 1.35 && Math.abs(x - s.x) < s.w/2 + r && Math.abs(z - s.z) < s.d/2 + r) return true;
     return false;
   }
   function move(e, dx, dz, r, low = 0) {
@@ -401,15 +408,37 @@ const World = (() => {
   function ray(ox, oy, oz, dx, dy, dz, max = 80) {
     let best = dy < 0 ? Math.min(max, -oy / dy) : max;
     const ex = ox + dx*best, ez = oz + dz*best, lx = Math.min(ox, ex), hx = Math.max(ox, ex), lz = Math.min(oz, ez), hz = Math.max(oz, ez);
-    for (const s of solids) {
+    // hanya periksa petak yang dilewati sinar
+    for (let i = cellOf(lx), i1 = cellOf(hx); i <= i1; i++) for (let j = cellOf(lz), j1 = cellOf(hz); j <= j1; j++) for (const s of grid[j*GN + i]) {
       if (s.x + s.w/2 < lx || s.x - s.w/2 > hx || s.z + s.d/2 < lz || s.z - s.d/2 > hz) continue;
       let t0 = 0, t1 = best, a, b;
       a = (s.x - s.w/2 - ox)/(dx || 1e-9); b = (s.x + s.w/2 - ox)/(dx || 1e-9); t0 = Math.max(t0, a < b ? a : b); t1 = Math.min(t1, a < b ? b : a); if (t0 > t1) continue;
       a = (s.z - s.d/2 - oz)/(dz || 1e-9); b = (s.z + s.d/2 - oz)/(dz || 1e-9); t0 = Math.max(t0, a < b ? a : b); t1 = Math.min(t1, a < b ? b : a); if (t0 > t1) continue;
-      a = (0 - oy)/(dy || 1e-9); b = (s.h - oy)/(dy || 1e-9); t0 = Math.max(t0, a < b ? a : b); t1 = Math.min(t1, a < b ? b : a); if (t0 <= t1) best = t0;
+      a = (s.y0 - oy)/(dy || 1e-9); b = (s.h - oy)/(dy || 1e-9); t0 = Math.max(t0, a < b ? a : b); t1 = Math.min(t1, a < b ? b : a); if (t0 <= t1) best = t0;
     }
     return best;
   }
+  // lantai tertinggi di bawah kaki (untuk naik ke atas balok)
+  function floorAt(x, z, r, max) {
+    let best = 0;
+    for (let i = cellOf(x - r), i1 = cellOf(x + r); i <= i1; i++) for (let j = cellOf(z - r), j1 = cellOf(z + r); j <= j1; j++)
+      for (const s of grid[j*GN + i]) if (s.h > best && s.h <= max && Math.abs(x - s.x) < s.w/2 + r && Math.abs(z - s.z) < s.d/2 + r) best = s.h;
+    return best;
+  }
+  const solidAt = (x, y, z) => grid[cellOf(z)*GN + cellOf(x)].find(s => y >= s.y0 && y <= s.h && Math.abs(x - s.x) < s.w/2 && Math.abs(z - s.z) < s.d/2);
+  function reopen() { for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) open[j*N+i] = blocked(i - HALF + .5, j - HALF + .5, .45) ? 0 : 1; }
+  // bangun ulang semua benda buatan pemain; fn = null berarti bersihkan
+  function build(fn) {
+    if (!base && !fn) return;
+    if (base) { solids = solids.filter(s => !s.dyn); grid = grid.map(c => c.filter(s => !s.dyn)); lights.length = base.lights; fires.length = base.fires; }
+    base = fn ? { lights:lights.length, fires:fires.length } : null;
+    R.bakeBuild(() => { if (!fn) return; making = 1; try { fn(); } finally { making = 0; } });
+    reopen();
+  }
+  const addLight = l => lights.push(l);
+  const mark = () => solids.length;
+  const tag = (from, prop) => { for (let i = from; i < solids.length; i++) solids[i].prop = prop; };
+  const reseed = v => { seed = 1 + Math.abs(v|0) % 2147483000; };
   const visible = (a, b) => { const dx = b.x-a.x, dz = b.z-a.z, d = Math.hypot(dx,dz) || 1; return ray(a.x, 1.3, a.z, dx/d, 0, dz/d, d) >= d - .1; };
 
   const N = 80, open = new Uint8Array(N*N), dist = new Int16Array(N*N), queue = new Int32Array(N*N), reach = new Uint8Array(N*N);
@@ -448,18 +477,18 @@ const World = (() => {
   }
   function load(name) {
     if (name === key) return;
-    key = name; solids = []; grid = Array.from({ length:GN*GN }, () => []); lights = []; fires = []; flickers = []; seed = 99 + name.length*13;
+    build(null); key = name; solids = []; grid = Array.from({ length:GN*GN }, () => []); lights = []; fires = []; flickers = []; seed = 99 + name.length*13;
     info = { ...MAPS[name], key:name, lockers:[] };
     R.bake(() => {
       info.build();
-      if (!info.cine) decorate(name);
+      if (!info.cine && !info.flat) decorate(name);
       // setiap peta punya cukup loker untuk bersembunyi
-      for (let k = 0; k < 400 && name !== 'ruang' && name !== 'kabin' && !info.cine && info.lockers.length < 9; k++) {
+      for (let k = 0; k < 400 && name !== 'ruang' && name !== 'kabin' && !info.cine && !info.flat && info.lockers.length < 9; k++) {
         const x = (rnd()-.5)*66, z = (rnd()-.5)*66;
         if (!blocked(x, z, 1.4) && clear(x, z, 5) && Math.hypot(x - info.start[0], z - info.start[1]) > 7 && Math.hypot(x - HELI.x, z - HELI.z) > 7 && !info.lockers.some(l => Math.hypot(l.x - x, l.z - z) < 14)) locker(x, z, (rnd()*4|0)*1.5708);
       }
     });
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) open[j*N+i] = blocked(i - HALF + .5, j - HALF + .5, .45) ? 0 : 1;
+    reopen();
     let s = { x:info.start[0], z:info.start[1] };
     if (!open[idx(s.x, s.z)]) for (let r = 1; r < 20 && !open[idx(s.x, s.z)]; r++) s = { x:info.start[0] + r, z:info.start[1] - r };
     flow(s.x, s.z); for (let k = 0; k < N*N; k++) reach[k] = dist[k] >= 0 ? 1 : 0;
@@ -489,5 +518,5 @@ const World = (() => {
       .map(({ l }) => l.fire ? { ...l, r: l.r + Math.sin(time*14 + l.x)*.7 } : l);
   }
   load('kota');
-  return { HALF, HELI, MAPS, breakLocker, resetLockers, load, blocked, move, ray, visible, flow, steer, free, randomSpot, drawDynamic, sky, nearLights, get info() { return info; }, get key() { return key; } };
+  return { HALF, HELI, MAPS, add, build, mark, tag, addLight, reseed, floorAt, solidAt, props:{ barrel, crate, bags, car, tree, lamp, fire, tent, balloons, shelf, desk, burncar }, breakLocker, resetLockers, load, blocked, move, ray, visible, flow, steer, free, randomSpot, drawDynamic, sky, nearLights, get info() { return info; }, get key() { return key; } };
 })();

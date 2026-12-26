@@ -17,6 +17,7 @@ const R = (() => {
     float cone=smoothstep(.72,.96,dot(v/max(d,.001),fwd));
     vec3 light=amb+vec3(1.,.93,.76)*flash*(cone*max(0.,1.-d/26.)+.35*max(0.,1.-d/6.));
     for(int i=0;i<8;i++){float k=max(0.,1.-length(p-lp[i].xyz)/lp[i].w);light+=lc[i]*k*k;}
+    light*=min(1.,1.35/max(.001,max(light.r,max(light.g,light.b))));   // jangan sampai silau di jarak dekat
     vCol=c.rgb*mix(light,vec3(1.4),clamp(c.a,0.,1.));
     vF=clamp(exp(-d*fogD)+c.a*.55,0.,1.);
   }`;
@@ -50,7 +51,11 @@ const R = (() => {
   gl.enable(gl.DEPTH_TEST);
 
   const STRIDE = 9;
-  const dyn = { d: new Float32Array(STRIDE * 160000), n: 0, buf: gl.createBuffer() };
+  const dyn = { d: new Float32Array(STRIDE * 420000), n: 0, buf: gl.createBuffer() };
+  // bangunan buatan pemain (sandbox), benda tembus pandang di dunia, dan di tangan
+  const built = { d: new Float32Array(STRIDE * 240000), n: 0, buf: gl.createBuffer() };
+  const glassW = { d: new Float32Array(STRIDE * 3000), n: 0, buf: gl.createBuffer() };
+  const glassV = { d: new Float32Array(STRIDE * 3000), n: 0, buf: gl.createBuffer() };
   const stat = { d: new Float32Array(STRIDE * 180000), n: 0, buf: gl.createBuffer() };
   let out = dyn, split = -1, height = 300, tint = 0, reach = 1, chunks = [];
 
@@ -115,6 +120,7 @@ const R = (() => {
       tf(x + (i & 1 ? w : -w)/2*(top ? tx : 1), y + (top ? h : -h)/2, z + (i & 4 ? d : -d)/2*(top ? tz : 1), corner, i*3);
     }
     for (let f = 0; f < 6; f++) {
+      if (o && o.hide >> f & 1) continue;
       const F = FACES[f];
       for (let k = 0; k < 4; k++) { const v = F[k]*3; q[k*3] = corner[v]; q[k*3+1] = corner[v+1]; q[k*3+2] = corner[v+2]; }
       quad(q, f === 0 && o && o.front !== undefined ? o.front : tex, col, glow, o && o.rep);
@@ -196,7 +202,19 @@ const R = (() => {
     }
     R_.stats.static = drawn;
   }
-  const begin = () => { dyn.n = 0; split = -1; reset(); };
+  const begin = () => { dyn.n = 0; glassW.n = glassV.n = 0; split = -1; reset(); };
+  function bakeBuild(fn) {
+    out = built; built.n = 0; reset(); fn(); out = dyn; reset();
+    gl.bindBuffer(gl.ARRAY_BUFFER, built.buf); gl.bufferData(gl.ARRAY_BUFFER, built.d.subarray(0, built.n*STRIDE), gl.STATIC_DRAW);
+  }
+  // fn menggambar benda setengah tembus; view = menempel di kamera
+  function glass(fn, view) { const prev = out; out = view ? glassV : glassW; fn(); out = prev; }
+  function drawGlass(b, alpha) {
+    if (!b.n) return;
+    gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, alpha); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); gl.depthMask(false);
+    bind(b.buf); gl.bufferData(gl.ARRAY_BUFFER, b.d.subarray(0, b.n*STRIDE), gl.DYNAMIC_DRAW); bind(b.buf); gl.drawArrays(gl.TRIANGLES, 0, b.n);
+    gl.depthMask(true); gl.disable(gl.BLEND);
+  }
   const viewmodel = () => { split = dyn.n; };
 
   function matrix(cam, aspect) {
@@ -234,15 +252,18 @@ const R = (() => {
     gl.uniform4fv(U.lp, lp); gl.uniform3fv(U.lc, lc);
     gl.uniform2f(U.snap, w*.4, h*.4); gl.uniform1f(U.tint, tint);
     bind(stat.buf); drawStatic(cam, env, w / h); R_.stats.dyn = dyn.n;
+    if (built.n) { bind(built.buf); gl.drawArrays(gl.TRIANGLES, 0, built.n); }
     bind(dyn.buf); gl.bufferData(gl.ARRAY_BUFFER, dyn.d.subarray(0, dyn.n*STRIDE), gl.DYNAMIC_DRAW);
     bind(dyn.buf);
     const world = split < 0 ? dyn.n : split;
     gl.drawArrays(gl.TRIANGLES, 0, world);
-    if (split >= 0) { gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform2f(U.snap, w*.6, h*.6); gl.drawArrays(gl.TRIANGLES, world, dyn.n - world); }
+    drawGlass(glassW, .45);
+    if (split >= 0) { gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform2f(U.snap, w*.6, h*.6); bind(dyn.buf); gl.drawArrays(gl.TRIANGLES, world, dyn.n - world); }
+    if (glassV.n) { gl.clear(gl.DEPTH_BUFFER_BIT); drawGlass(glassV, .38); }
   }
-  const R_ = { canvas, box, cyl, flat, panel, beam, streak, begin, bake, draw, viewmodel, texture, push, pop, translate, rotX, rotY, rotZ, scale, stats:{ static:0, dyn:0 },
+  const R_ = { canvas, box, cyl, flat, panel, beam, streak, begin, bake, bakeBuild, glass, draw, viewmodel, texture, push, pop, translate, rotX, rotY, rotZ, scale, stats:{ static:0, dyn:0 },
     set height(v) { height = v; }, get height() { return height; },
     set tint(v) { tint = v; }, get tint() { return tint; },
-    set reach(v) { reach = v; } };
+    set reach(v) { reach = v; }, get builtVerts() { return built.n; } };
   return R_;
 })();

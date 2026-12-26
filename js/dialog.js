@@ -138,7 +138,7 @@ const Dialog = (() => {
     for (const a of actors) a.phone = phone && a.name === 'Ryan';
     if (speaker) speaker.gesture = at % 4;
     full = T(l[1], l[2]);
-    $('img').src = portrait(who); const name = $('b'); name.textContent = (phone && who !== 'Ryan' ? '📡 ' : '') + nameOf(who); name.style.color = color(who);
+    $('.box>img').src = portrait(who); const name = $('b'); name.textContent = nameOf(who); if (phone && who !== 'Ryan') name.insertAdjacentHTML('afterbegin', Icons.html('signal') + ' '); name.style.color = color(who);
     $('small').textContent = `${at+1}/${lines.length} · ${T('ketuk untuk lanjut','tap to continue')}`;
     const out = $('p'), voice = 300 + [...who].reduce((s, ch) => s + ch.charCodeAt(0), 0) % 500;
     shown = 0; out.textContent = ''; clearInterval(timer);
@@ -162,7 +162,7 @@ const Dialog = (() => {
   function play(title, script, onDone, mus = 'sad') {
     if (!script.length) return onDone();
     lines = script; at = 0; done = onDone; root.classList.remove('hidden'); $('h3').textContent = title;
-    $('button').textContent = T('LEWATI ⏭','SKIP ⏭'); SFX.music(mus); line();
+    $('button').innerHTML = T('LEWATI','SKIP') + ' ' + Icons.html('skip'); SFX.music(mus); line();
   }
 
   // ---------- render adegan ----------
