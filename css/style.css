@@ -45,7 +45,7 @@ p.line{text-align:left}p.line b{color:#8fd6a0}
 small{color:#8d877c}
 .aim{right:192px;bottom:62px}
 #scope{position:absolute;inset:0;background:linear-gradient(#000,#000) 50% 50%/1px 72vmin no-repeat,linear-gradient(#000,#000) 50% 50%/72vmin 1px no-repeat,radial-gradient(circle,transparent 0 36vmin,#000 36.5vmin)}
-.logo{display:block;margin-left:auto;margin-right:auto;width:min(520px,88vw)!important;max-height:34vh}
+.logo{display:block;margin-left:auto;margin-right:auto;width:auto!important;height:min(340px,42vh);max-width:88vw;object-fit:contain}
 .coin{color:#ffc53d;font-weight:800}
 #screen>.cards{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
 .card{flex:1;width:122px;padding:6px;border:2px solid var(--c);border-radius:8px;background:linear-gradient(#111014,color-mix(in srgb,var(--c) 26%,#0c0b0e));display:flex;flex-direction:column;align-items:center;font-size:11px;line-height:1.35}

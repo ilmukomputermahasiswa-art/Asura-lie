@@ -35,7 +35,7 @@
     toMenuScene();
     const next = Math.min(data().unlocked5 || 0, CHAPTERS.length - 1), e = data().endings5 || {}, secret = e.good || e.bad || e.absurd;
     const tag = Math.random()*TAGS.length | 0;
-    show(`<img class="logo" src="assets/logo.svg" alt="LOST SIGNAL"><p><small>${T('sebuah game dari','a game by')} <b>meoww</b><br><i>${T(TAGS_ID[tag], TAGS[tag])}</i></small></p>`, [
+    show(`<img class="logo" src="assets/logo.png" alt="LOST SIGNAL"><p><small>${T('sebuah game dari','a game by')} <b>meoww</b><br><i>${T(TAGS_ID[tag], TAGS[tag])}</i></small></p>`, [
       [`[i:play] ${data().unlocked5 ? T('LANJUTKAN','CONTINUE') : T('MULAI CERITA','START STORY')} · ${chTitle(next)}`, () => brief(next)],
       [`[i:book] ${T('PILIH BAB','CHAPTERS')}`, chapters],
       [`[i:skull] ${T('KESULITAN','DIFFICULTY')}: ${diffName()}`, () => { data().diff = (data().diff + 1) % 4; Store.save(); menu(); }],

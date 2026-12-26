@@ -54,7 +54,7 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "v7.0.${{ github.run_number }}" out/* --title "LOST SIGNAL 7.0.${{ github.run_number }}" --notes "Android, Windows, Mac, dan Web (itch.io)" --latest
+        run: gh release create "v7.1.${{ github.run_number }}" out/* --title "LOST SIGNAL 7.1.${{ github.run_number }}" --notes "Android, Windows, Mac, dan Web (itch.io)" --latest
 
   # Runner macOS kadang antre lama, jadi Mac menyusul setelah rilis terbit.
   mac:
@@ -72,4 +72,4 @@ jobs:
           npx electron-builder --mac --publish never
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "v7.0.${{ github.run_number }}" desktop/dist/LostSignal-Mac.zip --clobber
+        run: gh release upload "v7.1.${{ github.run_number }}" desktop/dist/LostSignal-Mac.zip --clobber
